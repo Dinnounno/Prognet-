@@ -1,0 +1,39 @@
+body {
+    background-color: #F4F6F0;
+    color: #183A1D;
+}
+
+/* Lengkungan organik S-curve di sisi kiri foto hero seperti referensi */
+@media (min-width: 1024px) {
+    .hero-organic-frame {
+        border-top-left-radius: 170px;
+        border-bottom-left-radius: 70px;
+        box-shadow: -14px 0 0 0 #DCE3CE;
+    }
+}
+
+@media (max-width: 1023px) {
+    .hero-organic-frame {
+        border-radius: 28px;
+        box-shadow: 0 -10px 0 0 #DCE3CE;
+    }
+}
+
+.custom-scrollbar::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+}
+
+.custom-scrollbar::-webkit-scrollbar-track {
+    background: #EAECE2;
+    border-radius: 9999px;
+}
+
+.custom-scrollbar::-webkit-scrollbar-thumb {
+    background: #BCC4A8;
+    border-radius: 9999px;
+}
+
+.custom-scrollbar::-webkit-scrollbar-thumb:hover {
+    background: #558B2F;
+}
