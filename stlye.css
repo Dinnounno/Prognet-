@@ -1,39 +1,22 @@
+/* =========================================================
+   KEBUNCUACA — CUSTOM STYLESHEET
+========================================================= */
+
 body {
-    background-color: #F4F6F0;
-    color: #183A1D;
+    background-color: #F6F5EE;
+    color: #18221D;
 }
 
-/* Lengkungan organik S-curve di sisi kiri foto hero seperti referensi */
-@media (min-width: 1024px) {
-    .hero-organic-frame {
-        border-top-left-radius: 170px;
-        border-bottom-left-radius: 70px;
-        box-shadow: -14px 0 0 0 #DCE3CE;
-    }
+.hero-bg {
+    background-image: linear-gradient(to bottom,
+            rgba(246, 245, 238, 0.78) 0%,
+            rgba(246, 245, 238, 0.55) 48%,
+            rgba(30, 50, 39, 0.32) 85%,
+            #F6F5EE 100%), url('https://images.unsplash.com/photo-1500382017468-9049fed747ef?auto=format&fit=crop&w=2000&q=85');
+    background-size: cover;
+    background-position: center 42%;
 }
 
-@media (max-width: 1023px) {
-    .hero-organic-frame {
-        border-radius: 28px;
-        box-shadow: 0 -10px 0 0 #DCE3CE;
-    }
-}
-
-.custom-scrollbar::-webkit-scrollbar {
-    width: 6px;
-    height: 6px;
-}
-
-.custom-scrollbar::-webkit-scrollbar-track {
-    background: #EAECE2;
-    border-radius: 9999px;
-}
-
-.custom-scrollbar::-webkit-scrollbar-thumb {
-    background: #BCC4A8;
-    border-radius: 9999px;
-}
-
-.custom-scrollbar::-webkit-scrollbar-thumb:hover {
-    background: #558B2F;
+.editorial-border {
+    border-color: rgba(45, 71, 57, 0.14);
 }

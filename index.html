@@ -4,797 +4,509 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>KebunCuaca — Perencana Berkebun Rumahan & Panduan Cuaca</title>
+    <title>KebunCuaca — Perencana &amp; Kalender Berkebun Selaras Cuaca</title>
+
     <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
-    <!-- Google Fonts: Plus Jakarta Sans, Inter & Caveat (Organic Script Accent) -->
+
+    <!-- Google Fonts: Plus Jakarta Sans & Inter -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link
-        href="https://fonts.googleapis.com/css2?family=Caveat:wght@600;700&family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap"
+        href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap"
         rel="stylesheet">
+
     <!-- Lucide Icons -->
     <script src="https://unpkg.com/lucide@latest"></script>
 
+    <!-- Custom CSS -->
     <link rel="stylesheet" href="style.css">
-    <script src="script.js" defer></script>
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        cream: '#F6F5EE',
+                        creamDark: '#ECEAE0',
+                        forest: '#2D4739',
+                        forestDark: '#1E3227',
+                        limeAccent: '#C5D86D',
+                        limeHover: '#B5C95A',
+                        ink: '#18221D',
+                        muted: '#5A6860'
+                    },
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        display: ['Plus Jakarta Sans', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
 </head>
 
-<body class="min-h-screen flex flex-col antialiased selection:bg-leaf-100 selection:text-forest-900">
+<body class="antialiased selection:bg-limeAccent selection:text-forest">
 
-    <!-- Toast Notification Container -->
-    <div id="toast-container"
-        class="fixed top-20 right-5 z-[80] flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
-
-    <!-- ===================================================================== -->
-    <!-- 1. TOP UTILITY BAR & MAIN NAVBAR                                      -->
-    <!-- ===================================================================== -->
-    <div class="bg-sage-200/80 border-b border-sage-300 text-[11px] sm:text-xs text-forest-800/80">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 py-1.5 flex flex-wrap items-center justify-between gap-2">
-            <div class="flex items-center gap-3">
-                <span class="inline-flex items-center gap-1.5 font-medium">
-                    <i data-lucide="sprout" class="w-3.5 h-3.5 text-leaf-600"></i>
-                    Panduan Berkebun Rumahan • Tanpa Login & Tersimpan Otomatis di Browser
+    <!-- =========================================================
+         1. FLOATING PILL NAVBAR
+    ========================================================== -->
+    <header id="beranda" class="fixed top-5 left-0 right-0 z-50 px-4">
+        <nav
+            class="max-w-3xl mx-auto bg-white/95 backdrop-blur-md shadow-[0_8px_30px_rgb(0,0,0,0.06)] border border-black/5 rounded-full px-4 py-2 flex items-center justify-between gap-3">
+            <a href="#beranda"
+                class="flex items-center gap-2 text-xs sm:text-sm font-display font-bold text-ink whitespace-nowrap">
+                <span class="w-7 h-7 rounded-full bg-forest text-limeAccent flex items-center justify-center shrink-0">
+                    <i data-lucide="sprout" class="w-4 h-4"></i>
                 </span>
-            </div>
-            <div class="flex items-center gap-4 font-medium">
-                <span class="inline-flex items-center gap-1.5">
-                    <i data-lucide="map-pin" class="w-3.5 h-3.5 text-leaf-600"></i>
-                    <span id="topbar-location">Kuta Selatan, Bali</span>
-                </span>
-                <span class="hidden sm:inline text-sage-400">|</span>
-                <span id="topbar-weather-badge"
-                    class="hidden sm:inline-flex items-center gap-1 font-semibold text-forest-800">
-                    ⛅ Cerah Berawan • 29°C
-                </span>
-            </div>
-        </div>
-    </div>
-
-    <header class="bg-white/95 backdrop-blur-md border-b border-sage-200 sticky top-0 z-40 shadow-2xs">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3.5 flex items-center justify-between gap-4">
-            <!-- Brand Logo -->
-            <a href="#beranda" class="flex items-center gap-2.5 group">
-                <div
-                    class="w-10 h-10 rounded-xl bg-leaf-600 text-white flex items-center justify-center shadow-xs group-hover:bg-forest-800 transition-colors">
-                    <i data-lucide="leaf" class="w-5 h-5"></i>
-                </div>
-                <div class="leading-none">
-                    <span class="font-display font-extrabold text-xl text-forest-800 tracking-tight block">
-                        Kebun<span class="text-leaf-600">Cuaca</span>
-                    </span>
-                    <span class="text-[10px] font-semibold tracking-widest uppercase text-stone-400 block mt-0.5">
-                        Home Gardening
-                    </span>
-                </div>
+                <span>KebunCuaca</span>
             </a>
 
-            <!-- Center Navigation Links -->
-            <nav class="hidden md:flex items-center gap-7 text-sm font-semibold text-stone-600">
-                <a href="#beranda" class="text-forest-800 border-b-2 border-leaf-600 pb-0.5">Beranda</a>
-                <a href="#rencana-kalender" class="hover:text-leaf-600 transition-colors">Buat Rencana</a>
-                <a href="#kalender-kebunku-card" class="hover:text-leaf-600 transition-colors">Kalender Kebunku</a>
-                <a href="#cuaca-mitigasi" class="hover:text-leaf-600 transition-colors">Cuaca & Mitigasi</a>
-                <button type="button" onclick="openAIModal()"
-                    class="hover:text-leaf-600 transition-colors cursor-pointer">
-                    Tanya Panduan
-                </button>
-            </nav>
+            <div class="hidden sm:flex items-center gap-5 text-xs font-medium text-muted">
+                <a href="#rencana-tanam" class="hover:text-forest transition-colors">Rencana Tanam</a>
+                <a href="#kalender-kebunku" class="hover:text-forest transition-colors">Kalender Kebunku</a>
+                <a href="#asisten-ai" class="hover:text-forest transition-colors">Tanya AI</a>
+                <a href="#cara-kerja" class="hover:text-forest transition-colors">Panduan</a>
+            </div>
 
-            <!-- Right CTA Button -->
-            <div class="flex items-center gap-2.5">
-                <button type="button" onclick="openAIModal()"
-                    class="md:hidden inline-flex items-center gap-1.5 px-3 py-2 rounded-full bg-leaf-50 text-leaf-700 text-xs font-bold border border-leaf-100 cursor-pointer">
-                    <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
-                    <span>Panduan</span>
-                </button>
-                <a href="#rencana-kalender"
-                    class="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-leaf-600 hover:bg-forest-800 text-white text-xs sm:text-sm font-bold shadow-xs transition-all">
-                    <span>Mulai Tanam</span>
-                    <i data-lucide="arrow-right" class="w-4 h-4"></i>
+            <a href="#rencana-tanam"
+                class="bg-ink hover:bg-forest text-white text-xs font-semibold px-3.5 py-2 rounded-full transition-colors whitespace-nowrap">
+                + Buat Rencana
+            </a>
+        </nav>
+    </header>
+
+    <!-- =========================================================
+         2. HERO SECTION
+    ========================================================== -->
+    <section class="hero-bg min-h-[82vh] flex flex-col justify-between pt-28 pb-10 px-4">
+        <div class="max-w-4xl mx-auto text-center my-auto py-8">
+            <div
+                class="inline-flex items-center gap-2 bg-white/90 backdrop-blur-sm border border-black/5 px-4 py-1.5 rounded-full shadow-sm mb-5">
+                <span class="w-2 h-2 rounded-full bg-forest"></span>
+                <span class="text-xs font-semibold text-forest">Tanpa Login • Tersimpan Otomatis di Browser</span>
+            </div>
+
+            <h1
+                class="font-display font-extrabold text-3xl sm:text-5xl md:text-[56px] text-ink tracking-tight leading-[1.1] mb-5">
+                Rencanakan Kebun Rumah<br class="hidden sm:inline" /> Selaras Cuaca Harian.
+            </h1>
+
+            <p class="max-w-xl mx-auto text-sm sm:text-base text-ink/85 leading-relaxed mb-8">
+                Susun jadwal menanam, merawat, hingga perkiraan panen untuk tanaman di pot atau pekarangan—dilengkapi
+                prakiraan cuaca 5 hari dan asisten budidaya AI.
+            </p>
+
+            <div class="flex flex-col sm:flex-row items-center justify-center gap-3">
+                <a href="#rencana-tanam"
+                    class="w-full sm:w-auto bg-white hover:bg-limeAccent text-ink font-semibold text-xs sm:text-sm px-6 py-3.5 rounded-full shadow-md transition-all inline-flex items-center justify-center gap-2">
+                    <span>Susun Jadwal Tanam</span>
+                    <i data-lucide="arrow-down" class="w-4 h-4"></i>
+                </a>
+                <a href="#kalender-kebunku"
+                    class="w-full sm:w-auto bg-ink/85 hover:bg-ink text-white font-medium text-xs sm:text-sm px-6 py-3.5 rounded-full transition-all inline-flex items-center justify-center gap-2">
+                    <i data-lucide="calendar-days" class="w-4 h-4 text-limeAccent"></i>
+                    <span>Buka Kalender Kebunku</span>
                 </a>
             </div>
         </div>
-    </header>
 
-    <!-- ===================================================================== -->
-    <!-- 2. HERO SECTION WITH ORGANIC CURVED FRAME & FLOATING DARK GREEN STRIP -->
-    <!-- ===================================================================== -->
-    <section id="beranda" class="relative overflow-hidden pt-8 lg:pt-0 pb-12">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6">
-            <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-6 items-center">
-
-                <!-- Left Column: Editorial Headline + Script Accent + Buttons -->
-                <div class="lg:col-span-6 py-4 lg:py-20 pr-0 lg:pr-8 relative z-10">
-                    <div
-                        class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-leaf-100/80 text-leaf-700 text-xs font-bold mb-5">
-                        <i data-lucide="sun" class="w-3.5 h-3.5"></i>
-                        <span>Perencana Kebun Pot & Pekarangan Pemula</span>
-                    </div>
-
-                    <h1
-                        class="font-display font-extrabold text-4xl sm:text-5xl lg:text-[52px] text-forest-800 leading-[1.12] tracking-tight">
-                        Semua yang Kamu<br>
-                        Butuh untuk<br>
-                        <span
-                            class="font-script text-leaf-600 text-6xl sm:text-7xl font-bold inline-block -mt-1 tracking-normal">
-                            Kebun Rumah
-                        </span>
-                    </h1>
-
-                    <!-- Decorative Botanical Leaf Accent -->
-                    <div class="my-4 flex items-center gap-2 text-leaf-600/70">
-                        <svg class="w-12 h-5" viewBox="0 0 60 24" fill="none" stroke="currentColor" stroke-width="1.6">
-                            <path d="M2 18C18 18 32 10 56 6" stroke-linecap="round" />
-                            <path d="M24 14C22 8 28 4 34 6C32 11 27 14 24 14Z" fill="#DFECD6" />
-                            <path d="M40 10C39 5 44 2 49 4C47 8 43 10 40 10Z" fill="#DFECD6" />
-                        </svg>
-                    </div>
-
-                    <p class="text-sm sm:text-base text-stone-600 leading-relaxed max-w-lg mb-8">
-                        Susun jadwal tanam hingga panen secara terencana untuk tanaman pot maupun pekarangan, lengkap
-                        dengan simulasi cuaca 5 hari dan panduan budidaya.
-                    </p>
-
-                    <div class="flex flex-wrap items-center gap-3.5">
-                        <a href="#rencana-kalender"
-                            class="inline-flex items-center gap-2 px-6 py-3.5 rounded-lg bg-leaf-600 hover:bg-forest-800 text-white font-display font-bold text-sm shadow-sm transition-all">
-                            <span>Buat Rencana Tanam</span>
-                            <i data-lucide="sprout" class="w-4 h-4"></i>
-                        </a>
-                        <a href="#kalender-kebunku-card"
-                            class="inline-flex items-center gap-2 px-6 py-3.5 rounded-lg bg-white hover:bg-sage-200 text-forest-800 font-display font-bold text-sm border border-sage-300 transition-all">
-                            <span>Lihat Kalender Kebunku</span>
-                            <i data-lucide="arrow-right" class="w-4 h-4 text-leaf-600"></i>
-                        </a>
-                    </div>
-                </div>
-
-                <!-- Right Column: Large Organic Curved Gardening Photo -->
-                <div class="lg:col-span-6 relative">
-                    <div
-                        class="hero-organic-frame overflow-hidden h-[340px] sm:h-[440px] lg:h-[520px] w-full bg-sage-200 relative">
-                        <img src="https://images.unsplash.com/photo-1416879595882-3373a0480b5b?auto=format&fit=crop&w=1200&q=80"
-                            onerror="this.onerror=null;this.src='https://placehold.co/900x700/214A27/FFFFFF?text=Kebun+Rumah+Segar';"
-                            alt="Berkebun di rumah merawat tanaman hijau"
-                            class="w-full h-full object-cover object-center">
-                        <!-- Subtle Floating Badge on Photo -->
-                        <div
-                            class="absolute bottom-6 right-6 bg-white/95 backdrop-blur-xs rounded-2xl px-4 py-3 shadow-lg border border-sage-200 hidden sm:flex items-center gap-3">
-                            <div
-                                class="w-10 h-10 rounded-full bg-leaf-100 text-leaf-700 flex items-center justify-center text-xl">
-                                🌿
-                            </div>
-                            <div>
-                                <p class="text-xs font-extrabold text-forest-800">Jadwal Terverifikasi</p>
-                                <p class="text-[11px] text-stone-500">Selada • Tomat Ceri • Cabai Rawit</p>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-
-            <!-- DARK GREEN 4-COLUMN FEATURE STRIP (Positioned cleanly below Hero) -->
-            <div
-                class="relative z-20 mt-8 lg:mt-10 bg-forest-800 text-white rounded-2xl shadow-xl border border-forest-700 px-6 py-6 sm:px-8 sm:py-7">
-                <div
-                    class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 lg:gap-0 lg:divide-x lg:divide-forest-700">
-
-                    <!-- Feature 1 -->
-                    <a href="#rencana-kalender" class="flex items-start gap-3.5 lg:pr-6 group">
-                        <div
-                            class="w-11 h-11 rounded-full bg-leaf-600/30 border border-leaf-500/50 text-leaf-100 flex items-center justify-center shrink-0 group-hover:bg-leaf-600 transition-colors">
-                            <i data-lucide="sprout" class="w-5 h-5"></i>
-                        </div>
-                        <div>
-                            <h3 class="font-display font-bold text-sm text-white group-hover:text-leaf-100">3 Tanaman
-                                Pilihan</h3>
-                            <p class="text-xs text-stone-300 mt-1 leading-relaxed">Selada Hijau, Tomat Ceri, dan Cabai
-                                Rawit siap tanam di pot.</p>
-                        </div>
-                    </a>
-
-                    <!-- Feature 2 -->
-                    <a href="#kalender-kebunku-card" class="flex items-start gap-3.5 lg:px-6 group">
-                        <div
-                            class="w-11 h-11 rounded-full bg-leaf-600/30 border border-leaf-500/50 text-leaf-100 flex items-center justify-center shrink-0 group-hover:bg-leaf-600 transition-colors">
-                            <i data-lucide="calendar-check-2" class="w-5 h-5"></i>
-                        </div>
-                        <div>
-                            <h3 class="font-display font-bold text-sm text-white group-hover:text-leaf-100">Kalender
-                                Kebunku</h3>
-                            <p class="text-xs text-stone-300 mt-1 leading-relaxed">Jadwal perawatan bertahap & hitung
-                                mundur estimasi panen.</p>
-                        </div>
-                    </a>
-
-                    <!-- Feature 3 -->
-                    <a href="#cuaca-mitigasi" class="flex items-start gap-3.5 lg:px-6 group">
-                        <div
-                            class="w-11 h-11 rounded-full bg-leaf-600/30 border border-leaf-500/50 text-leaf-100 flex items-center justify-center shrink-0 group-hover:bg-leaf-600 transition-colors">
-                            <i data-lucide="cloud-sun-rain" class="w-5 h-5"></i>
-                        </div>
-                        <div>
-                            <h3 class="font-display font-bold text-sm text-white group-hover:text-leaf-100">Simulasi
-                                Cuaca 5 Hari</h3>
-                            <p class="text-xs text-stone-300 mt-1 leading-relaxed">Pengingat otomatis drainase pot saat
-                                hujan lebat atau terik.</p>
-                        </div>
-                    </a>
-
-                    <!-- Feature 4 -->
-                    <button type="button" onclick="openAIModal()"
-                        class="flex items-start gap-3.5 lg:pl-6 text-left group cursor-pointer">
-                        <div
-                            class="w-11 h-11 rounded-full bg-leaf-600/30 border border-leaf-500/50 text-leaf-100 flex items-center justify-center shrink-0 group-hover:bg-leaf-600 transition-colors">
-                            <i data-lucide="messages-square" class="w-5 h-5"></i>
-                        </div>
-                        <div>
-                            <h3 class="font-display font-bold text-sm text-white group-hover:text-leaf-100">Panduan
-                                Budidaya</h3>
-                            <p class="text-xs text-stone-300 mt-1 leading-relaxed">Tanya istilah budidaya & langkah
-                                perawatan bagi pemula.</p>
-                        </div>
-                    </button>
-
-                </div>
-            </div>
+        <div class="text-center">
+            <span
+                class="inline-flex items-center gap-1.5 bg-forest/90 text-cream text-[11px] font-medium px-3.5 py-1.5 rounded-full">
+                <i data-lucide="cloud-sun" class="w-3.5 h-3.5 text-limeAccent"></i>
+                <span>Prakiraan Cuaca Open-Meteo • 3 Tanaman Fokus Pemula</span>
+            </span>
         </div>
     </section>
 
-    <!-- ===================================================================== -->
-    <!-- 3. SECTION 2: RENCANA TANAM & KALENDER KEBUNKU (SPLIT EDITORIAL)      -->
-    <!-- ===================================================================== -->
-    <section id="rencana-kalender" class="py-12 sm:py-16">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6">
-            <div class="grid grid-cols-1 lg:grid-cols-12 gap-10 items-start">
+    <!-- =========================================================
+         3. WORKSPACE UTAMA: RENCANA TANAM, CUACA & KALENDER KEBUNKU
+    ========================================================== -->
+    <section id="rencana-tanam" class="py-16 sm:py-20 px-4 sm:px-8 bg-forest text-cream">
+        <div class="max-w-6xl mx-auto space-y-8">
 
-                <!-- LEFT COLUMN: Form Rencana Tanam Baru + Saved Plans + Highlights -->
-                <div class="lg:col-span-5 space-y-6">
-                    <div>
-                        <span class="font-script text-2xl font-bold text-leaf-600 flex items-center gap-1.5">
-                            <i data-lucide="leaf" class="w-4 h-4"></i>
-                            Mulai Berkebun
-                        </span>
-                        <h2 class="font-display font-extrabold text-3xl sm:text-4xl text-forest-800 mt-1 leading-tight">
-                            Atur Jadwal &amp; Pantau Kebunmu
-                        </h2>
-                        <p class="text-sm text-stone-600 mt-3 leading-relaxed">
-                            Masukkan lokasi kebun, pilih satu dari tiga tanaman pemula, dan tentukan tanggal mulai
-                            tanam. Jadwal perawatan otomatis tersimpan di browser tanpa perlu akun.
-                        </p>
+            <!-- Header Section & Pengalih Kebun Aktif -->
+            <div class="flex flex-col lg:flex-row lg:items-end justify-between gap-4 pb-6 border-b border-white/15">
+                <div>
+                    <span class="text-xs font-bold uppercase tracking-widest text-limeAccent">Workspace Kebun
+                        Rumah</span>
+                    <h2 class="font-display font-bold text-2xl sm:text-4xl text-white mt-1">Perencana &amp; Kalender
+                        Kebunku</h2>
+                </div>
+
+                <!-- Switcher Kebun Tersimpan -->
+                <div class="flex flex-wrap items-center gap-2">
+                    <span class="text-xs text-cream/75 mr-1">Kebun Aktif:</span>
+                    <div id="plan-switcher" class="flex flex-wrap items-center gap-1.5">
+                        <!-- Diisi otomatis via JS -->
+                    </div>
+                </div>
+            </div>
+
+            <!-- BARIS 1: FORMULIR RENCANA TANAM (KIRI) + PRAKIRAAN CUACA 5 HARI (KANAN) -->
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+                <!-- KOLOM KIRI (5 Kolom): FORM RENCANA TANAM -->
+                <div class="lg:col-span-5 bg-cream text-ink rounded-3xl p-6 shadow-lg">
+                    <div class="flex items-center justify-between mb-4">
+                        <h3 class="font-display font-bold text-lg text-ink">Buat Rencana Tanam</h3>
+                        <span
+                            class="text-[11px] font-semibold bg-limeAccent/50 text-forest px-2.5 py-1 rounded-full">Auto-Save</span>
                     </div>
 
-                    <!-- Interactive Form Card -->
-                    <form onsubmit="handleCreatePlan(event)"
-                        class="bg-white rounded-2xl border border-sage-300 p-5 sm:p-6 shadow-xs space-y-4">
-                        <div class="flex items-center justify-between border-b border-sage-200 pb-3">
-                            <h3 class="font-display font-bold text-base text-forest-800 flex items-center gap-2">
-                                <i data-lucide="plus-circle" class="w-4 h-4 text-leaf-600"></i>
-                                <span>Formulir Rencana Tanam Baru</span>
-                            </h3>
-                            <span
-                                class="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-leaf-50 text-leaf-700">Auto-Save</span>
-                        </div>
-
-                        <!-- Lokasi -->
+                    <form id="plan-form" class="space-y-4">
+                        <!-- Nama Pot / Catatan Label -->
                         <div>
-                            <label for="input-location" class="block text-xs font-bold text-forest-800 mb-1.5">
-                                Lokasi Kebun / Kota
+                            <label for="plan-label"
+                                class="block text-xs font-bold uppercase tracking-wider text-muted mb-1">
+                                Nama Pot / Area Tanam
                             </label>
-                            <div class="relative">
-                                <input type="text" id="input-location" list="city-presets" required
-                                    placeholder="Contoh: Teras Rumah, Kuta Selatan" value="Kuta Selatan, Bali"
-                                    class="w-full pl-9 pr-3 py-2.5 text-sm bg-sage-50 border border-sage-300 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-leaf-600">
-                                <i data-lucide="map-pin" class="w-4 h-4 text-leaf-600 absolute left-3 top-3"></i>
-                                <datalist id="city-presets">
-                                    <option value="Kuta Selatan, Bali">
-                                    <option value="Denpasar, Bali">
-                                    <option value="Bandung, Jawa Barat">
-                                    <option value="Jakarta Selatan">
-                                    <option value="Yogyakarta">
-                                    <option value="Surabaya, Jawa Timur">
-                                </datalist>
-                            </div>
+                            <input type="text" id="plan-label" placeholder="Contoh: Pot Teras Depan"
+                                class="w-full bg-white border border-black/15 rounded-2xl px-3.5 py-2.5 text-xs sm:text-sm text-ink focus:outline-none focus:border-forest">
                         </div>
 
-                        <!-- Pilih Tanaman (3 Jenis) -->
+                        <!-- Lokasi Kebun -->
                         <div>
-                            <label class="block text-xs font-bold text-forest-800 mb-1.5">
-                                Pilih Jenis Tanaman (3 Pilihan Terarah)
+                            <label for="location-select"
+                                class="block text-xs font-bold uppercase tracking-wider text-muted mb-1">
+                                Lokasi Kebun
                             </label>
-                            <div class="grid grid-cols-3 gap-2.5">
-                                <label class="cursor-pointer">
-                                    <input type="radio" name="plant-choice" value="selada" checked class="peer sr-only">
-                                    <div
-                                        class="p-3 rounded-xl border-2 border-sage-200 bg-sage-50/70 peer-checked:border-leaf-600 peer-checked:bg-leaf-50 hover:border-leaf-400 transition-all text-center">
-                                        <span class="text-2xl block mb-1">🥬</span>
-                                        <span class="block font-display font-bold text-xs text-forest-800">Selada
-                                            Hijau</span>
-                                        <span class="block text-[10px] text-leaf-700 font-semibold mt-0.5">~35
-                                            hari</span>
-                                    </div>
-                                </label>
+                            <select id="location-select"
+                                class="w-full bg-white border border-black/15 rounded-2xl px-3.5 py-2.5 text-xs sm:text-sm font-medium text-ink focus:outline-none focus:border-forest">
+                                <option value="-8.7907,115.1768|Jimbaran, Bali">Jimbaran, Bali</option>
+                                <option value="-8.6705,115.2126|Denpasar, Bali">Denpasar, Bali</option>
+                                <option value="-6.2088,106.8456|Jakarta Selatan, DKI Jakarta">Jakarta Selatan, DKI
+                                    Jakarta</option>
+                                <option value="-6.9175,107.6191|Bandung, Jawa Barat">Bandung, Jawa Barat</option>
+                                <option value="-7.7956,110.3695|Yogyakarta, DIY">Yogyakarta, DIY</option>
+                                <option value="-7.2575,112.7521|Surabaya, Jawa Timur">Surabaya, Jawa Timur</option>
+                                <option value="custom|Koordinat Kustom">Koordinat Kustom...</option>
+                            </select>
 
-                                <label class="cursor-pointer">
-                                    <input type="radio" name="plant-choice" value="tomat" class="peer sr-only">
-                                    <div
-                                        class="p-3 rounded-xl border-2 border-sage-200 bg-sage-50/70 peer-checked:border-leaf-600 peer-checked:bg-leaf-50 hover:border-leaf-400 transition-all text-center">
-                                        <span class="text-2xl block mb-1">🍅</span>
-                                        <span class="block font-display font-bold text-xs text-forest-800">Tomat
-                                            Ceri</span>
-                                        <span class="block text-[10px] text-leaf-700 font-semibold mt-0.5">~60
-                                            hari</span>
-                                    </div>
-                                </label>
-
-                                <label class="cursor-pointer">
-                                    <input type="radio" name="plant-choice" value="cabai" class="peer sr-only">
-                                    <div
-                                        class="p-3 rounded-xl border-2 border-sage-200 bg-sage-50/70 peer-checked:border-leaf-600 peer-checked:bg-leaf-50 hover:border-leaf-400 transition-all text-center">
-                                        <span class="text-2xl block mb-1">🌶️</span>
-                                        <span class="block font-display font-bold text-xs text-forest-800">Cabai
-                                            Rawit</span>
-                                        <span class="block text-[10px] text-leaf-700 font-semibold mt-0.5">~75
-                                            hari</span>
-                                    </div>
-                                </label>
+                            <div id="custom-coords" class="hidden grid-cols-2 gap-2 mt-2">
+                                <div>
+                                    <label for="custom-lat" class="block text-[11px] text-muted mb-0.5">Latitude</label>
+                                    <input type="number" step="any" id="custom-lat" value="-8.7907"
+                                        class="w-full bg-white border border-black/15 rounded-xl px-3 py-1.5 text-xs text-ink">
+                                </div>
+                                <div>
+                                    <label for="custom-lon"
+                                        class="block text-[11px] text-muted mb-0.5">Longitude</label>
+                                    <input type="number" step="any" id="custom-lon" value="115.1768"
+                                        class="w-full bg-white border border-black/15 rounded-xl px-3 py-1.5 text-xs text-ink">
+                                </div>
                             </div>
                         </div>
 
-                        <!-- Tanggal Mulai & Label Pot -->
-                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                            <div>
-                                <label for="input-start-date" class="block text-xs font-bold text-forest-800 mb-1.5">
-                                    Tanggal Mulai Tanam
-                                </label>
-                                <input type="date" id="input-start-date" required
-                                    class="w-full px-3 py-2.5 text-sm bg-sage-50 border border-sage-300 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-leaf-600 text-forest-800">
+                        <!-- Pilihan 3 Tanaman Fokus -->
+                        <div>
+                            <label class="block text-xs font-bold uppercase tracking-wider text-muted mb-1.5">
+                                Pilih Tanaman (3 Fokus Pemula)
+                            </label>
+                            <div class="grid grid-cols-3 gap-2" id="crop-cards">
+                                <button type="button" data-crop="cabai"
+                                    class="crop-choice-btn p-2.5 rounded-2xl border-2 border-forest bg-forest text-white text-left transition-all">
+                                    <div class="text-base mb-0.5">🌶️</div>
+                                    <div class="text-xs font-bold leading-tight">Cabai Rawit</div>
+                                    <div class="text-[10px] opacity-80">~75 hari</div>
+                                </button>
+                                <button type="button" data-crop="tomat"
+                                    class="crop-choice-btn p-2.5 rounded-2xl border border-black/15 bg-white text-ink hover:border-forest text-left transition-all">
+                                    <div class="text-base mb-0.5">🍅</div>
+                                    <div class="text-xs font-bold leading-tight">Tomat Ceri</div>
+                                    <div class="text-[10px] text-muted">~60 hari</div>
+                                </button>
+                                <button type="button" data-crop="selada"
+                                    class="crop-choice-btn p-2.5 rounded-2xl border border-black/15 bg-white text-ink hover:border-forest text-left transition-all">
+                                    <div class="text-base mb-0.5">🥬</div>
+                                    <div class="text-xs font-bold leading-tight">Selada Hijau</div>
+                                    <div class="text-[10px] text-muted">~35 hari</div>
+                                </button>
                             </div>
-                            <div>
-                                <label for="input-pot-label" class="block text-xs font-bold text-forest-800 mb-1.5">
-                                    Label Pot / Pekarangan
-                                </label>
-                                <input type="text" id="input-pot-label" placeholder="Misal: Pot Teras #1"
-                                    class="w-full px-3 py-2.5 text-sm bg-sage-50 border border-sage-300 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-leaf-600 text-forest-800">
-                            </div>
+                        </div>
+
+                        <!-- Tanggal Mulai Tanam -->
+                        <div>
+                            <label for="start-date"
+                                class="block text-xs font-bold uppercase tracking-wider text-muted mb-1">
+                                Tanggal Mulai Tanam
+                            </label>
+                            <input type="date" id="start-date" required
+                                class="w-full bg-white border border-black/15 rounded-2xl px-3.5 py-2.5 text-xs sm:text-sm font-medium text-ink focus:outline-none focus:border-forest">
                         </div>
 
                         <button type="submit"
-                            class="w-full inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-leaf-600 hover:bg-forest-800 text-white font-display font-bold text-sm shadow-xs transition-all cursor-pointer">
+                            class="w-full bg-limeAccent hover:bg-limeHover text-forest font-display font-bold text-xs sm:text-sm py-3.5 rounded-2xl shadow-sm transition-all flex items-center justify-center gap-2 cursor-pointer">
                             <i data-lucide="calendar-plus" class="w-4 h-4"></i>
                             <span>Susun Jadwal Kalender Kebunku</span>
                         </button>
                     </form>
-
-                    <!-- Two Icon Highlights matching "Stronger Together / Share & Learn" in Reference -->
-                    <div class="space-y-4 pt-1">
-                        <div class="flex items-start gap-3.5">
-                            <div
-                                class="w-11 h-11 rounded-full bg-sage-200 border border-sage-300 text-leaf-700 flex items-center justify-center shrink-0">
-                                <i data-lucide="hard-drive-download" class="w-5 h-5"></i>
-                            </div>
-                            <div>
-                                <h4 class="font-display font-bold text-sm text-forest-800">Akses Instan Tanpa Login</h4>
-                                <p class="text-xs text-stone-600 mt-0.5 leading-relaxed">
-                                    Seluruh rencana tanam, tanda selesai, dan catatanmu tersimpan langsung di
-                                    penyimpanan browser perangkat ini.
-                                </p>
-                            </div>
-                        </div>
-
-                        <div class="flex items-start gap-3.5">
-                            <div
-                                class="w-11 h-11 rounded-full bg-sage-200 border border-sage-300 text-leaf-700 flex items-center justify-center shrink-0">
-                                <i data-lucide="notebook-pen" class="w-5 h-5"></i>
-                            </div>
-                            <div>
-                                <h4 class="font-display font-bold text-sm text-forest-800">Catatan Observasi &amp;
-                                    Panduan Budidaya</h4>
-                                <p class="text-xs text-stone-600 mt-0.5 leading-relaxed">
-                                    Catat perkembangan tinggi tunas atau kondisi daun di setiap jadwal, lalu tanyakan
-                                    istilah budidaya melalui panduan lokal.
-                                </p>
-                            </div>
-                        </div>
-                    </div>
                 </div>
 
-                <!-- RIGHT COLUMN: Framed Garden Photo + Olive-Cream Card ("Kalender Kebunku") -->
-                <div id="kalender-kebunku-card" class="lg:col-span-7 space-y-5">
-                    <!-- Top Framed Garden Image matching Reference -->
-                    <div
-                        class="relative rounded-2xl overflow-hidden h-52 sm:h-64 border-4 border-white shadow-md bg-sage-200">
-                        <img src="https://images.unsplash.com/photo-1523348837708-15d4a09cfac2?auto=format&fit=crop&w=1200&q=80"
-                            onerror="this.onerror=null;this.src='https://placehold.co/900x450/4B7F32/FFFFFF?text=Kalender+Kebunku';"
-                            alt="Tanaman sayuran pot dan alat penyiram kebun"
-                            class="w-full h-full object-cover object-center">
-                        <div
-                            class="absolute inset-0 bg-gradient-to-t from-forest-900/75 via-forest-900/20 to-transparent">
-                        </div>
-                        <div
-                            class="absolute bottom-4 left-5 right-5 flex flex-wrap items-end justify-between gap-3 text-white">
-                            <div>
-                                <span
-                                    class="text-[11px] font-bold uppercase tracking-wider text-leaf-100 bg-forest-800/80 px-2.5 py-0.5 rounded-full">
-                                    Kalender Kebunku Aktif
+                <!-- KOLOM KANAN (7 Kolom): PRAKIRAAN CUACA 5 HARI & PENGINGAT PERAWATAN -->
+                <div class="lg:col-span-7 bg-cream text-ink rounded-3xl p-6 shadow-lg space-y-5">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                        <div>
+                            <div class="flex items-center gap-2">
+                                <h3 class="font-display font-bold text-lg text-ink">Prakiraan Cuaca 5 Hari</h3>
+                                <span id="weather-badge"
+                                    class="text-[11px] font-semibold bg-limeAccent/55 text-forest px-2.5 py-0.5 rounded-full">
+                                    Open-Meteo Live
                                 </span>
-                                <h3 id="active-plan-banner-title"
-                                    class="font-display font-extrabold text-xl sm:text-2xl mt-1">
-                                    🥬 Selada Hijau — Kuta Selatan, Bali
+                            </div>
+                            <p id="weather-location-subtitle" class="text-xs text-muted mt-0.5">Lokasi: Jimbaran, Bali
+                            </p>
+                        </div>
+
+                        <!-- Kontrol Simulasi Skenario Cuaca -->
+                        <div class="flex items-center gap-1.5 bg-creamDark p-1 rounded-xl self-start">
+                            <button type="button" data-sim="live"
+                                class="weather-sim-btn px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-forest text-white transition-all">
+                                Live
+                            </button>
+                            <button type="button" data-sim="rain"
+                                class="weather-sim-btn px-2.5 py-1 rounded-lg text-[11px] font-semibold text-ink hover:bg-white/60 transition-all">
+                                Hujan Lebat
+                            </button>
+                            <button type="button" data-sim="heat"
+                                class="weather-sim-btn px-2.5 py-1 rounded-lg text-[11px] font-semibold text-ink hover:bg-white/60 transition-all">
+                                Terik Panas
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Kotak Pengingat Cuaca Cerdas untuk Kebun Pot -->
+                    <div id="weather-alert-box"
+                        class="bg-white border editorial-border rounded-2xl p-4 flex items-start gap-3">
+                        <div id="weather-alert-icon"
+                            class="w-9 h-9 rounded-xl bg-emerald-100 text-emerald-800 flex items-center justify-center shrink-0 mt-0.5">
+                            <i data-lucide="sun" class="w-5 h-5"></i>
+                        </div>
+                        <div class="space-y-1">
+                            <div class="flex flex-wrap items-center gap-2">
+                                <span id="weather-alert-title"
+                                    class="text-xs sm:text-sm font-display font-bold text-ink">
+                                    Kondisi Cuaca Mendukung Perawatan Rutin
+                                </span>
+                                <span id="weather-alert-tag"
+                                    class="text-[10px] font-bold uppercase px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800">
+                                    Aman
+                                </span>
+                            </div>
+                            <p id="weather-alert-desc" class="text-xs text-muted leading-relaxed">
+                                Memuat saran perawatan pot sesuai prakiraan cuaca...
+                            </p>
+                        </div>
+                    </div>
+
+                    <!-- Grid 5 Hari Prakiraan Cuaca -->
+                    <div id="forecast-5day-grid" class="grid grid-cols-2 sm:grid-cols-5 gap-2.5">
+                        <!-- Diisi otomatis via JS -->
+                    </div>
+                </div>
+            </div>
+
+            <!-- BARIS 2: KALENDER KEBUNKU (KIRI 7 KOLOM) + ASISTEN BUDIDAYA AI (KANAN 5 KOLOM) -->
+            <div id="kalender-kebunku" class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start pt-2">
+
+                <!-- KALENDER KEBUNKU -->
+                <div class="lg:col-span-7 bg-cream text-ink rounded-3xl p-6 shadow-lg space-y-5">
+                    <!-- Header Profil Kebun Aktif -->
+                    <div
+                        class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b editorial-border">
+                        <div>
+                            <div class="flex items-center gap-2">
+                                <span id="active-crop-emoji" class="text-xl">🌶️</span>
+                                <h3 id="active-plan-title" class="font-display font-bold text-lg sm:text-xl text-ink">
+                                    Cabai Rawit — Pot Teras Depan
                                 </h3>
                             </div>
-                            <div
-                                class="bg-white/95 text-forest-800 px-3.5 py-1.5 rounded-xl text-xs font-bold shadow-xs">
-                                <span id="active-plan-harvest-countdown">Estimasi Panen: -</span>
-                            </div>
-                        </div>
-                    </div>
-
-                    <!-- Olive-Cream Box (#EAECE2) housing Multi-Plan Pills & Interactive Schedule -->
-                    <div class="bg-sage-200 rounded-3xl border border-sage-300 p-5 sm:p-7 shadow-xs">
-                        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
-                            <span class="font-script text-2xl font-bold text-leaf-700 flex items-center gap-1.5">
-                                <i data-lucide="calendar-days" class="w-4 h-4"></i>
-                                Kalender Kebunku
-                            </span>
-                            <button type="button" onclick="deleteCurrentPlan()"
-                                class="inline-flex items-center gap-1 text-xs font-semibold text-stone-500 hover:text-red-700 transition-colors cursor-pointer">
-                                <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
-                                <span>Hapus Rencana Ini</span>
-                            </button>
-                        </div>
-
-                        <!-- Saved Plans Switcher Pills -->
-                        <div class="mb-4">
-                            <p class="text-[11px] font-bold uppercase tracking-wider text-stone-500 mb-2">
-                                Kebun Tersimpan di Browser:
+                            <p id="active-plan-meta" class="text-xs text-muted mt-1">
+                                Mulai tanam: - • Estimasi panen: -
                             </p>
-                            <div id="saved-plans-pills" class="flex flex-wrap gap-2">
-                                <!-- Dirender via JS -->
-                            </div>
                         </div>
 
-                        <!-- Progress Summary Box -->
-                        <div class="bg-white/80 rounded-2xl border border-sage-300 p-4 mb-5">
-                            <div class="flex flex-wrap items-center justify-between gap-2 text-xs mb-2">
-                                <div class="flex items-center gap-2 font-bold text-forest-800">
-                                    <span id="plan-day-counter"
-                                        class="px-2.5 py-0.5 rounded-full bg-leaf-600 text-white">Hari ke-1</span>
-                                    <span id="plan-start-label" class="text-stone-600 font-medium">Mulai: -</span>
+                        <div class="flex items-center gap-2 self-start sm:self-center">
+                            <button type="button" id="btn-delete-plan"
+                                class="text-xs font-medium text-rose-700 hover:bg-rose-100 px-3 py-1.5 rounded-xl transition-colors">
+                                Hapus Rencana
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Ringkasan Progres & Filter -->
+                    <div
+                        class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white border editorial-border rounded-2xl p-3.5">
+                        <div class="flex items-center gap-3 flex-1">
+                            <div class="w-full max-w-[180px] bg-creamDark h-2.5 rounded-full overflow-hidden">
+                                <div id="progress-bar-fill"
+                                    class="bg-forest h-full rounded-full transition-all duration-300" style="width: 0%">
                                 </div>
-                                <span id="plan-progress-label" class="font-extrabold text-leaf-700">0% Selesai
-                                    (0/6)</span>
                             </div>
-                            <div class="w-full h-2.5 bg-sage-200 rounded-full overflow-hidden">
-                                <div id="plan-progress-bar"
-                                    class="h-full bg-leaf-600 rounded-full transition-all duration-500"
-                                    style="width: 0%"></div>
-                            </div>
+                            <span id="progress-text" class="text-xs font-bold text-forest whitespace-nowrap">0%
+                                Selesai</span>
                         </div>
 
-                        <!-- Filter Tabs for Tasks -->
-                        <div class="flex items-center justify-between gap-2 mb-4">
-                            <div
-                                class="inline-flex bg-sage-100 p-1 rounded-xl border border-sage-300 text-xs font-bold">
-                                <button type="button" onclick="setTaskFilter('all')" id="filter-btn-all"
-                                    class="px-3 py-1.5 rounded-lg bg-forest-800 text-white transition-all cursor-pointer">
-                                    Semua (6)
-                                </button>
-                                <button type="button" onclick="setTaskFilter('pending')" id="filter-btn-pending"
-                                    class="px-3 py-1.5 rounded-lg text-stone-600 hover:text-forest-800 transition-all cursor-pointer">
-                                    Belum Selesai
-                                </button>
-                                <button type="button" onclick="setTaskFilter('done')" id="filter-btn-done"
-                                    class="px-3 py-1.5 rounded-lg text-stone-600 hover:text-forest-800 transition-all cursor-pointer">
-                                    Selesai
-                                </button>
-                            </div>
-                            <span class="text-[11px] text-stone-500 hidden sm:inline">Centang kegiatan &amp; tulis
-                                catatan</span>
-                        </div>
-
-                        <!-- Schedule Activity Cards List -->
-                        <div id="schedule-tasks-container"
-                            class="space-y-3 max-h-[540px] overflow-y-auto custom-scrollbar pr-1">
-                            <!-- Dirender via JS -->
+                        <div class="flex items-center gap-1.5">
+                            <button type="button" data-filter="all"
+                                class="task-filter-btn px-2.5 py-1 rounded-lg text-xs font-semibold bg-forest text-white">
+                                Semua
+                            </button>
+                            <button type="button" data-filter="pending"
+                                class="task-filter-btn px-2.5 py-1 rounded-lg text-xs font-semibold text-muted hover:bg-creamDark">
+                                Belum
+                            </button>
+                            <button type="button" data-filter="done"
+                                class="task-filter-btn px-2.5 py-1 rounded-lg text-xs font-semibold text-muted hover:bg-creamDark">
+                                Selesai
+                            </button>
                         </div>
                     </div>
+
+                    <!-- Daftar Kegiatan Budidaya -->
+                    <div id="schedule-list" class="space-y-3 max-h-[540px] overflow-y-auto pr-1">
+                        <!-- Diisi otomatis via JS -->
+                    </div>
+                </div>
+
+                <!-- ASISTEN BUDIDAYA AI -->
+                <div id="asisten-ai"
+                    class="lg:col-span-5 bg-cream text-ink rounded-3xl p-6 shadow-lg flex flex-col justify-between space-y-4">
+                    <div>
+                        <div class="flex items-center justify-between gap-2 mb-2">
+                            <div class="flex items-center gap-2">
+                                <span
+                                    class="w-8 h-8 rounded-xl bg-forest text-limeAccent flex items-center justify-center">
+                                    <i data-lucide="bot" class="w-4 h-4"></i>
+                                </span>
+                                <div>
+                                    <h3 class="font-display font-bold text-base text-ink">Asisten Budidaya AI</h3>
+                                    <p class="text-[11px] text-muted">Penjelasan istilah &amp; perawatan sesuai kebunmu
+                                    </p>
+                                </div>
+                            </div>
+
+                            <button type="button" id="btn-toggle-apikey"
+                                class="text-[11px] font-semibold text-forest bg-limeAccent/45 hover:bg-limeAccent px-2.5 py-1 rounded-lg transition-colors">
+                                API Key
+                            </button>
+                        </div>
+
+                        <!-- Input API Key Opsional -->
+                        <div id="ai-key-box" class="hidden mt-2 mb-3 bg-white border editorial-border rounded-xl p-2.5">
+                            <label for="gemini-api-key" class="block text-[10px] font-bold uppercase text-muted mb-1">
+                                Gemini API Key (Opsional)
+                            </label>
+                            <input type="password" id="gemini-api-key" placeholder="Tempel API Key Gemini di sini..."
+                                class="w-full bg-cream border border-black/10 rounded-lg px-2.5 py-1.5 text-xs text-ink focus:outline-none focus:border-forest">
+                            <p class="text-[10px] text-muted mt-1">Kosongkan untuk memakai panduan budidaya
+                                terverifikasi bawaan secara instan.</p>
+                        </div>
+
+                        <!-- Pertanyaan Cepat Kontekstual -->
+                        <div class="flex flex-wrap gap-1.5 mt-3" id="quick-ai-chips">
+                            <!-- Diisi otomatis via JS -->
+                        </div>
+                    </div>
+
+                    <!-- Riwayat Chat AI -->
+                    <div id="ai-chat-history"
+                        class="bg-white border editorial-border rounded-2xl p-3.5 h-[300px] overflow-y-auto space-y-3 text-xs leading-relaxed">
+                        <div class="bg-creamDark/75 text-ink rounded-2xl rounded-tl-sm p-3">
+                            <span class="font-bold text-forest block mb-1">Asisten KebunCuaca</span>
+                            Halo! Saya siap membantu menjelaskan istilah atau langkah perawatan untuk tanaman Anda. Klik
+                            tombol <strong>"Tanya AI"</strong> pada jadwal mana pun atau ketik pertanyaan di bawah.
+                        </div>
+                    </div>
+
+                    <!-- Form Input Tanya AI -->
+                    <form id="ai-chat-form" class="flex items-center gap-2">
+                        <input type="text" id="ai-question-input"
+                            placeholder="Tanya istilah (misal: apa itu mulsa / drainase?)..." required
+                            class="flex-1 bg-white border border-black/15 rounded-2xl px-3.5 py-2.5 text-xs text-ink focus:outline-none focus:border-forest">
+                        <button type="submit"
+                            class="bg-forest hover:bg-forestDark text-limeAccent font-semibold text-xs px-4 py-2.5 rounded-2xl transition-colors shrink-0 cursor-pointer">
+                            Kirim
+                        </button>
+                    </form>
                 </div>
 
             </div>
         </div>
     </section>
 
-    <!-- ===================================================================== -->
-    <!-- 4. SECTION 3: PRAKIRAAN CUACA & 4-CARD MITIGATION GRID                -->
-    <!-- ===================================================================== -->
-    <section id="cuaca-mitigasi" class="py-14 sm:py-18 bg-white border-t border-sage-200">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6">
-
-            <!-- Centered Section Header matching "What We Offer / Professional Garden Services" -->
-            <div class="text-center max-w-2xl mx-auto mb-8">
-                <span class="font-script text-2xl sm:text-3xl font-bold text-leaf-600 inline-flex items-center gap-1.5">
-                    <i data-lucide="cloud-sun" class="w-4 h-4"></i>
-                    Simulasi Cuaca &amp; Mitigasi
+    <!-- =========================================================
+         4. PANDUAN RINGKAS CARA KERJA
+    ========================================================== -->
+    <section id="cara-kerja" class="py-16 px-4 sm:px-8">
+        <div class="max-w-5xl mx-auto">
+            <div class="text-center max-w-xl mx-auto mb-10">
+                <span
+                    class="text-xs font-bold uppercase tracking-widest text-forest bg-limeAccent/45 px-3 py-1 rounded-full">
+                    Alur Penggunaan
                 </span>
-                <h2 class="font-display font-extrabold text-3xl sm:text-4xl text-forest-800 mt-1">
-                    Siap Menghadapi Perubahan Cuaca
+                <h2 class="font-display font-bold text-2xl sm:text-3xl text-ink mt-3">
+                    Berkebun Lebih Terencana dalam 3 Langkah
                 </h2>
-                <p class="text-sm text-stone-600 mt-2.5 leading-relaxed">
-                    Pilih skenario untuk melihat contoh kondisi cuaca selama lima hari dan tips perawatan kebun. Data
-                    pada bagian ini adalah simulasi.
-                </p>
-
-                <!-- Interactive Weather Scenario Switcher -->
-                <div
-                    class="inline-flex flex-wrap items-center justify-center gap-1.5 bg-sage-100 border border-sage-300 p-1.5 rounded-full mt-5">
-                    <button type="button" onclick="setWeatherScenario('normal')" id="weather-btn-normal"
-                        class="px-4 py-1.5 rounded-full text-xs font-bold bg-leaf-600 text-white shadow-2xs transition-all cursor-pointer">
-                        ⛅ Cerah Berawan
-                    </button>
-                    <button type="button" onclick="setWeatherScenario('rain')" id="weather-btn-rain"
-                        class="px-4 py-1.5 rounded-full text-xs font-bold text-stone-600 hover:text-forest-800 transition-all cursor-pointer">
-                        ⛈️ Hujan Lebat
-                    </button>
-                    <button type="button" onclick="setWeatherScenario('hot')" id="weather-btn-hot"
-                        class="px-4 py-1.5 rounded-full text-xs font-bold text-stone-600 hover:text-forest-800 transition-all cursor-pointer">
-                        ☀️ Terik Panas
-                    </button>
-                </div>
             </div>
 
-            <!-- 5-Day Forecast Strip & Smart Alert Banner -->
-            <div class="bg-sage-100 rounded-2xl border border-sage-300 p-4 sm:p-5 mb-9">
-                <div class="grid grid-cols-2 sm:grid-cols-5 gap-2.5 mb-4" id="weather-5day-grid">
-                    <!-- Dirender via JS -->
-                </div>
-
-                <!-- Dynamic Weather Smart Alert -->
-                <div id="weather-smart-banner"
-                    class="rounded-xl p-4 border flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                    <!-- Dirender via JS -->
-                </div>
-            </div>
-
-            <!-- 4-COLUMN SERVICE / MITIGATION CARDS (Exact Anatomy from Reference Image) -->
-            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6" id="mitigation-cards-grid">
-                <!-- Dirender via JS agar kontennya dinamis mengikuti skenario cuaca -->
-            </div>
-
-        </div>
-    </section>
-
-    <!-- ===================================================================== -->
-    <!-- 5. SECTION 4: FULL-WIDTH GREEN AI CONSULTATION BANNER                 -->
-    <!-- ===================================================================== -->
-    <section class="py-10 sm:py-12 bg-white">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6">
-            <div
-                class="relative overflow-hidden rounded-2xl bg-leaf-600 text-white px-6 py-8 sm:px-10 sm:py-9 shadow-md flex flex-col lg:flex-row lg:items-center justify-between gap-6">
-                <!-- Decorative Botanical Line-Art Watermark Left -->
-                <svg class="absolute left-3 bottom-0 w-36 h-36 text-white/10 pointer-events-none" viewBox="0 0 120 120"
-                    fill="none" stroke="currentColor" stroke-width="2">
-                    <path d="M10 110C40 85 65 55 95 15" stroke-linecap="round" />
-                    <path d="M45 78C30 62 35 40 55 42C55 60 48 72 45 78Z" />
-                    <path d="M68 52C55 38 62 18 80 22C78 38 72 46 68 52Z" />
-                    <path d="M56 68C72 62 90 68 85 84C70 84 60 74 56 68Z" />
-                </svg>
-
-                <div class="relative z-10 max-w-xl">
-                    <h3 class="font-display font-extrabold text-xl sm:text-2xl leading-snug">
-                        Bingung Istilah atau Kondisi Tanamanmu?
-                    </h3>
-                    <p class="text-xs sm:text-sm text-leaf-50 mt-1.5 leading-relaxed">
-                        Coba pertanyaan seputar tunas air, rasa pahit pada selada, atau perawatan tanaman saat cuaca
-                        berubah. Jawaban berasal dari panduan lokal.
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
+                <div class="bg-white border editorial-border rounded-3xl p-6 shadow-sm">
+                    <div
+                        class="w-8 h-8 rounded-xl bg-forest text-limeAccent font-display font-bold text-sm flex items-center justify-center mb-3">
+                        1</div>
+                    <h3 class="font-display font-bold text-base text-ink mb-1.5">Tentukan Tanaman &amp; Tanggal</h3>
+                    <p class="text-xs text-muted leading-relaxed">
+                        Pilih lokasi, tanggal mulai tanam, dan satu dari tiga tanaman pemula (Cabai Rawit, Tomat Ceri,
+                        atau Selada Hijau). Rencana langsung tersimpan di browser Anda.
                     </p>
                 </div>
 
-                <!-- Inline White Input + Dark Forest Button matching Newsletter Bar in Reference -->
-                <form onsubmit="handleBannerAskAI(event)"
-                    class="relative z-10 flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 w-full lg:w-auto lg:min-w-[430px]">
-                    <input type="text" id="banner-ai-input" required placeholder="Tulis pertanyaan budidaya di sini..."
-                        class="flex-1 px-4 py-3 rounded-xl bg-white text-forest-900 placeholder:text-stone-400 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-forest-800">
-                    <button type="submit"
-                        class="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-forest-800 hover:bg-forest-900 text-white font-display font-bold text-xs sm:text-sm transition-colors shrink-0 cursor-pointer">
-                        <span>Tanya Panduan</span>
-                        <i data-lucide="send" class="w-3.5 h-3.5"></i>
-                    </button>
-                </form>
+                <div class="bg-white border editorial-border rounded-3xl p-6 shadow-sm">
+                    <div
+                        class="w-8 h-8 rounded-xl bg-forest text-limeAccent font-display font-bold text-sm flex items-center justify-center mb-3">
+                        2</div>
+                    <h3 class="font-display font-bold text-base text-ink mb-1.5">Pantau Jadwal &amp; Cuaca 5 Hari</h3>
+                    <p class="text-xs text-muted leading-relaxed">
+                        Kalender Kebunku menyusun tahap perawatan hingga estimasi panen, sementara prakiraan cuaca
+                        memberi peringatan jika ada potensi hujan lebat atau panas terik.
+                    </p>
+                </div>
+
+                <div class="bg-white border editorial-border rounded-3xl p-6 shadow-sm">
+                    <div
+                        class="w-8 h-8 rounded-xl bg-forest text-limeAccent font-display font-bold text-sm flex items-center justify-center mb-3">
+                        3</div>
+                    <h3 class="font-display font-bold text-base text-ink mb-1.5">Catat Progres &amp; Tanya AI</h3>
+                    <p class="text-xs text-muted leading-relaxed">
+                        Tandai kegiatan yang sudah selesai, tulis catatan observasi singkat pada tiap pot, dan gunakan
+                        Asisten AI kapan saja jika menemui istilah budidaya yang belum dipahami.
+                    </p>
+                </div>
             </div>
         </div>
     </section>
 
-    <!-- ===================================================================== -->
-    <!-- 6. DEEP FOREST GREEN FOOTER (#183A1D)                                 -->
-    <!-- ===================================================================== -->
-    <footer class="relative overflow-hidden bg-forest-800 text-stone-300 pt-14 pb-8 mt-auto">
-        <!-- Decorative Leaf Watermark Bottom Right -->
-        <svg class="absolute right-0 bottom-0 w-52 h-52 text-white/5 pointer-events-none" viewBox="0 0 160 160"
-            fill="none" stroke="currentColor" stroke-width="2">
-            <path d="M150 150C115 110 85 75 45 20" stroke-linecap="round" />
-            <path d="M98 92C118 75 115 45 90 48C88 70 94 84 98 92Z" />
-            <path d="M72 60C88 45 84 20 62 24C62 42 68 54 72 60Z" />
-            <path d="M108 106C88 102 72 114 82 132C98 130 105 116 108 106Z" />
-        </svg>
-
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 relative z-10">
-            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-8 pb-10 border-b border-forest-700">
-
-                <!-- Col 1: Brand -->
-                <div class="lg:col-span-2 space-y-3">
-                    <div class="flex items-center gap-2.5">
-                        <div class="w-9 h-9 rounded-xl bg-leaf-600 text-white flex items-center justify-center">
-                            <i data-lucide="leaf" class="w-5 h-5"></i>
-                        </div>
-                        <span class="font-display font-extrabold text-xl text-white">
-                            Kebun<span class="text-leaf-500">Cuaca</span>
-                        </span>
-                    </div>
-                    <p class="text-xs sm:text-sm text-stone-300 leading-relaxed max-w-sm">
-                        Sahabat berkebun rumahan untuk pemula. Membantu merencanakan jadwal tanam pot dan pekarangan
-                        yang selaras dengan kondisi cuaca harian.
-                    </p>
-                </div>
-
-                <!-- Col 2: Navigasi -->
-                <div>
-                    <h4 class="font-display font-bold text-sm text-white mb-3">Menu Utama</h4>
-                    <ul class="space-y-2 text-xs">
-                        <li><a href="#beranda" class="hover:text-white transition-colors">Beranda</a></li>
-                        <li><a href="#rencana-kalender" class="hover:text-white transition-colors">Buat Rencana
-                                Tanam</a></li>
-                        <li><a href="#kalender-kebunku-card" class="hover:text-white transition-colors">Kalender
-                                Kebunku</a></li>
-                        <li><a href="#cuaca-mitigasi" class="hover:text-white transition-colors">Simulasi Cuaca</a></li>
-                    </ul>
-                </div>
-
-                <!-- Col 3: 3 Tanaman Pemula -->
-                <div>
-                    <h4 class="font-display font-bold text-sm text-white mb-3">Panduan Tanaman</h4>
-                    <ul class="space-y-2 text-xs">
-                        <li>
-                            <button type="button" onclick="quickSelectPlantAndScroll('selada')"
-                                class="hover:text-white transition-colors cursor-pointer">
-                                🥬 Selada Hijau (~35 Hari)
-                            </button>
-                        </li>
-                        <li>
-                            <button type="button" onclick="quickSelectPlantAndScroll('tomat')"
-                                class="hover:text-white transition-colors cursor-pointer">
-                                🍅 Tomat Ceri (~60 Hari)
-                            </button>
-                        </li>
-                        <li>
-                            <button type="button" onclick="quickSelectPlantAndScroll('cabai')"
-                                class="hover:text-white transition-colors cursor-pointer">
-                                🌶️ Cabai Rawit (~75 Hari)
-                            </button>
-                        </li>
-                    </ul>
-                </div>
-
-                <!-- Col 4: Bantuan AI -->
-                <div>
-                    <h4 class="font-display font-bold text-sm text-white mb-3">Pendamping Kebun</h4>
-                    <ul class="space-y-2.5 text-xs">
-                        <li class="flex items-center gap-2">
-                            <i data-lucide="sparkles" class="w-4 h-4 text-leaf-500 shrink-0"></i>
-                            <button type="button" onclick="openAIModal()"
-                                class="hover:text-white text-left cursor-pointer">
-                                Tanya Panduan Budidaya
-                            </button>
-                        </li>
-                        <li class="flex items-center gap-2">
-                            <i data-lucide="database" class="w-4 h-4 text-leaf-500 shrink-0"></i>
-                            <span>Penyimpanan Lokal Tanpa Login</span>
-                        </li>
-                        <li class="flex items-center gap-2">
-                            <i data-lucide="cloud-rain" class="w-4 h-4 text-leaf-500 shrink-0"></i>
-                            <span>Peringatan Cuaca Kebun Pot</span>
-                        </li>
-                    </ul>
-                </div>
-
+    <!-- =========================================================
+         5. FOOTER
+    ========================================================== -->
+    <footer class="bg-forest text-cream py-8 px-4 sm:px-8">
+        <div
+            class="max-w-6xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-cream/80">
+            <div class="flex items-center gap-2 font-display font-bold text-white">
+                <i data-lucide="sprout" class="w-4 h-4 text-limeAccent"></i>
+                <span>KebunCuaca</span>
             </div>
-
-            <div class="pt-6 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-stone-400">
-                <p>© 2026 KebunCuaca. Dirancang untuk membantu masyarakat menjalankan kegiatan berkebun rumahan secara
-                    terencana.</p>
-                <p>Jadwal &amp; cuaca merupakan panduan awal yang disesuaikan dengan kondisi kebun langsung.</p>
-            </div>
+            <p class="text-cream/70 text-center sm:text-right">
+                Jadwal &amp; prakiraan cuaca merupakan panduan awal yang perlu disesuaikan dengan kondisi tanaman di
+                lapangan.
+            </p>
         </div>
     </footer>
 
-    <!-- ===================================================================== -->
-    <!-- MODAL: PANDUAN BUDIDAYA                   -->
-    <!-- ===================================================================== -->
-    <div id="ai-assistant-modal"
-        class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-forest-900/60 backdrop-blur-xs">
-        <div
-            class="bg-sage-50 rounded-3xl border border-sage-300 shadow-2xl max-w-2xl w-full h-[85vh] max-h-[660px] flex flex-col overflow-hidden">
-
-            <!-- Modal Header -->
-            <div class="bg-forest-800 px-5 py-4 text-white flex items-center justify-between shrink-0">
-                <div class="flex items-center gap-3">
-                    <div class="w-10 h-10 rounded-xl bg-leaf-600 text-white flex items-center justify-center">
-                        <i data-lucide="bot" class="w-5 h-5"></i>
-                    </div>
-                    <div>
-                        <h3 class="font-display font-bold text-base sm:text-lg flex items-center gap-2">
-                            Panduan Budidaya
-                            <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
-                        </h3>
-                        <p class="text-[11px] text-stone-300">Panduan lokal berbasis kata kunci</p>
-                    </div>
-                </div>
-                <div class="flex items-center gap-1.5">
-                    <button type="button" onclick="clearChatHistory()" title="Reset percakapan"
-                        class="p-2 text-stone-300 hover:text-white hover:bg-white/10 rounded-lg transition-colors cursor-pointer">
-                        <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
-                    </button>
-                    <button type="button" onclick="closeAIModal()" title="Tutup"
-                        class="p-2 text-stone-300 hover:text-white hover:bg-white/10 rounded-lg transition-colors cursor-pointer">
-                        <i data-lucide="x" class="w-5 h-5"></i>
-                    </button>
-                </div>
-            </div>
-
-            <!-- Context Pill Bar -->
-            <div
-                class="bg-sage-200 border-b border-sage-300 px-5 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs shrink-0">
-                <span class="font-bold text-forest-800">Konteks Kebun:</span>
-                <div class="flex flex-wrap items-center gap-1.5">
-                    <span id="ai-ctx-plant"
-                        class="font-bold text-forest-800 bg-white px-2.5 py-0.5 rounded-full border border-sage-300">
-                        🥬 Selada Hijau
-                    </span>
-                    <span id="ai-ctx-weather"
-                        class="font-semibold text-stone-700 bg-white px-2.5 py-0.5 rounded-full border border-sage-300">
-                        ⛅ Cerah Berawan
-                    </span>
-                    <span id="ai-ctx-task"
-                        class="hidden font-semibold text-leaf-700 bg-leaf-50 px-2.5 py-0.5 rounded-full border border-leaf-100 max-w-[200px] truncate">
-                        Tugas: -
-                    </span>
-                </div>
-            </div>
-
-            <!-- Chat Messages -->
-            <div id="ai-chat-messages"
-                class="flex-1 p-5 overflow-y-auto custom-scrollbar flex flex-col gap-3.5 bg-sage-100/70">
-                <!-- Diisi lewat JS -->
-            </div>
-
-            <!-- Quick Prompt Chips -->
-            <div class="px-5 py-3 bg-white border-t border-sage-200 shrink-0">
-                <p class="text-[11px] font-bold text-stone-400 uppercase tracking-wider mb-2">Pertanyaan Cepat:</p>
-                <div id="ai-quick-chips" class="flex flex-wrap gap-1.5">
-                    <!-- Dirender dinamis -->
-                </div>
-            </div>
-
-            <!-- Input Form -->
-            <form onsubmit="handleAskAI(event)"
-                class="p-4 bg-white border-t border-sage-200 flex items-center gap-2.5 shrink-0">
-                <input type="text" id="ai-question-input" required
-                    placeholder="Tanyakan istilah budidaya atau perawatan tanaman..."
-                    class="flex-1 text-xs sm:text-sm bg-sage-50 border border-sage-300 rounded-xl px-4 py-2.5 focus:bg-white focus:outline-none focus:ring-2 focus:ring-leaf-600">
-                <button type="submit" id="ai-submit-btn"
-                    class="inline-flex items-center gap-1.5 px-5 py-2.5 bg-leaf-600 hover:bg-forest-800 disabled:bg-stone-400 text-white text-xs sm:text-sm font-bold rounded-xl shadow-xs transition-all shrink-0 cursor-pointer">
-                    <span>Kirim</span>
-                    <i data-lucide="send" class="w-3.5 h-3.5"></i>
-                </button>
-            </form>
-        </div>
-    </div>
-
-    <!-- ===================================================================== -->
-    <!-- JAVASCRIPT APPLICATION LOGIC                                          -->
-    <!-- ===================================================================== -->
-
+    <!-- Custom JavaScript -->
+    <script src="script.js"></script>
 </body>
 
 </html>
