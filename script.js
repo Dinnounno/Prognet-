@@ -1,157 +1,152 @@
-// =========================================================
-// KEBUNCUACA — LOGIC, LOCALSTORAGE, OPEN-METEO & AI HELPER
-// =========================================================
-
-lucide.createIcons();
-
-// 1. PANDUAN BUDIDAYA TERVERIFIKASI (3 TANAMAN FOKUS PEMULA)
+// 1. DATA PANDUAN TANAMAN
 const CROP_GUIDES = {
     cabai: {
-        name: 'Cabai Rawit',
-        emoji: '🌶️',
-        harvestRange: '70–80 hari',
-        harvestDays: 75,
+        name: "Cabai Rawit",
+        emoji: "🌶️",
+        harvestRange: "75 - 85 Hari",
+        harvestDays: 80,
         tasks: [
-            { dayOffset: 0, phase: 'Tanam', title: 'Penanaman Bibit & Cek Drainase Pot', detail: 'Gunakan pot berdiameter minimal 25–30 cm dengan lubang drainase lancar. Siram secukupnya setelah pindah tanam di sore hari.' },
-            { dayOffset: 7, phase: 'Perawatan', title: 'Pemeriksaan Adaptasi Akar & Penyiraman Pagi', detail: 'Pastikan daun tidak layu berkepanjangan. Siram pagi hari saat permukaan media tanam mulai mengering.' },
-            { dayOffset: 14, phase: 'Nutrisi', title: 'Pemupukan Susulan Pertama (Vegetatif)', detail: 'Berikan pupuk kompos matang atau NPK seimbang dosis ringan di sekeliling tepi pot.' },
-            { dayOffset: 25, phase: 'Perawatan', title: 'Pemasangan Ajir & Perempelan Tunas Air', detail: 'Pasang penyangga (ajir) agar batang tidak rebah saat angin kencang, dan buang tunas air di bawah cabang Y.' },
-            { dayOffset: 40, phase: 'Pemeriksaan', title: 'Cek Hama Kutu Kebul & Keriting Daun', detail: 'Periksa bagian bawah daun. Semprot pestisida nabati (air bawang putih/neem oil) bila ditemukan kutu.' },
-            { dayOffset: 55, phase: 'Nutrisi', title: 'Pupuk Fase Pembungaan & Pembuahan', detail: 'Tambahkan nutrisi tinggi kalium/fosfor agar bunga cabai tidak mudah rontok.' },
-            { dayOffset: 75, phase: 'Panen', title: 'Rentang Perkiraan Panen Perdana', detail: 'Petik buah cabai yang sudah berwarna merah merata pada pagi hari beserta tangkainya.' }
+            { dayOffset: 0, title: "Persiapan Media Tanam & Semai Benih", desc: "Campur tanah gembur, kompos matang, dan sekam bakar (1:1:1). Semai benih sedalam 0,5 cm.", aiPrompt: "Bagaimana cara menyemai benih cabai rawit agar cepat berkecambah?" },
+            { dayOffset: 7, title: "Pengecekan Kecambah & Penyiraman Pagi", desc: "Pastikan media tetap lembap namun tidak tergenang. Kenalkan sinar matahari pagi secara bertahap.", aiPrompt: "Seberapa sering bibit cabai rawit disiram saat umur 1 minggu?" },
+            { dayOffset: 14, title: "Pindah Tanam ke Pot Besar / Polybag", desc: "Pindahkan bibit berdaun sejati 4 helai ke pot minimal diameter 25 cm dengan drainase baik.", aiPrompt: "Apa itu drainase pot dan bagaimana cara memindahkan bibit cabai agar tidak stres?" },
+            { dayOffset: 21, title: "Pemasangan Mulsa & Pemupukan Vegetatif", desc: "Tambahkan mulsa organik di permukaan tanah dan beri pupuk NPK seimbang dosis rendah.", aiPrompt: "Apa fungsi mulsa pada tanaman cabai rawit dan bahan apa yang bisa dipakai?" },
+            { dayOffset: 35, title: "Perempelan Tunas Air & Pasang Ajir", desc: "Buang tunas air di bawah cabang utama (cabang Y) dan pasang ajir bambu penyangga batang.", aiPrompt: "Apa itu perempelan tunas air pada cabai dan mengapa perlu dilakukan?" },
+            { dayOffset: 50, title: "Pemupukan Fase Pembungaan", desc: "Ganti ke pupuk tinggi Kalium dan Fosfat untuk memperkuat bakal bunga agar tidak rontok.", aiPrompt: "Mengapa bunga cabai sering rontok dan bagaimana cara mencegahnya?" },
+            { dayOffset: 75, title: "Panen Perdana Cabai Rawit", desc: "Petik buah cabai yang sudah berwarna merah cerah beserta tangkainya pada pagi hari.", aiPrompt: "Kapan waktu terbaik memanen cabai rawit agar tanaman tetap produktif?" }
         ]
     },
     tomat: {
-        name: 'Tomat Ceri',
-        emoji: '🍅',
-        harvestRange: '55–65 hari',
-        harvestDays: 60,
+        name: "Tomat Ceri",
+        emoji: "🍅",
+        harvestRange: "60 - 70 Hari",
+        harvestDays: 65,
         tasks: [
-            { dayOffset: 0, phase: 'Tanam', title: 'Tanam Bibit Tomat & Penempatan Sinar Matahari', detail: 'Tanam bibit agak dalam agar akar batang tumbuh kuat. Letakkan pot di area yang mendapat matahari minimal 6 jam.' },
-            { dayOffset: 10, phase: 'Perawatan', title: 'Pemasangan Ajir & Ikatan Batang Longgar', detail: 'Ikat batang utama ke ajir membentuk angka 8 agar tidak melukai batang seiring pertumbuhan.' },
-            { dayOffset: 18, phase: 'Nutrisi', title: 'Pemupukan Organik & Penambahan Mulsa Tipis', detail: 'Beri kompos/pupuk kandang matang dan tutup permukaan pot dengan daun kering tipis untuk menjaga kelembapan.' },
-            { dayOffset: 30, phase: 'Perawatan', title: 'Pemangkasan Daun Bawah & Tunas Samping', detail: 'Pangkas daun tua dekat permukaan tanah untuk mencegah jamur akibat percikan air siraman atau hujan.' },
-            { dayOffset: 45, phase: 'Pemeriksaan', title: 'Cek Kelembapan Konsisten (Cegah Buah Pecah)', detail: 'Jaga penyiraman teratur di pangkal akar—jangan menyiram daun—agar buah hijau tidak pecah atau busuk ujung.' },
-            { dayOffset: 60, phase: 'Panen', title: 'Rentang Perkiraan Panen Tomat Ceri', detail: 'Panen buah yang sudah berwarna merah cerah dan terasa kenyal saat disentuh.' }
+            { dayOffset: 0, title: "Semai Benih Tomat Ceri", desc: "Gunakan tray semai dengan media kompos halus dan cocopeat. Simpan di tempat teduh lembap.", aiPrompt: "Bagaimana media semai terbaik untuk benih tomat ceri?" },
+            { dayOffset: 10, title: "Pindah Tanam & Penyiapan Ajir", desc: "Pindahkan ke pot dalam (minimal 30 cm). Tanam batang agak dalam agar akar tumbuh kuat.", aiPrompt: "Mengapa batang tomat ceri ditanam agak dalam saat pindah tanam?" },
+            { dayOffset: 20, title: "Pemangkasan Tunas Samping (Pruning)", desc: "Pangkas tunas ketiak daun bagian bawah agar sirkulasi udara lancar dan mencegah jamur.", aiPrompt: "Bagaimana cara melakukan pruning atau pangkas tunas samping pada tomat ceri?" },
+            { dayOffset: 32, title: "Pengikatan Batang & Pupuk Bunga", desc: "Ikat batang utama ke ajir secara longgar dan berikan pupuk kaya Kalium serta Kalsium.", aiPrompt: "Apa manfaat kalsium bagi tanaman tomat ceri saat mulai berbunga?" },
+            { dayOffset: 48, title: "Pengecekan Hama Daun & Penyiraman Stabil", desc: "Siram langsung ke pangkal akar (hindari membasahi daun) secara rutin agar buah tidak pecah.", aiPrompt: "Mengapa buah tomat ceri bisa pecah kulitnya sebelum matang?" },
+            { dayOffset: 60, title: "Panen Buah Tomat Ceri", desc: "Petik tomat ceri yang sudah merah merata dan terasa sedikit lunak saat ditekan lembut.", aiPrompt: "Bagaimana cara menyimpan hasil panen tomat ceri agar tahan lama?" }
         ]
     },
     selada: {
-        name: 'Selada Hijau',
-        emoji: '🥬',
-        harvestRange: '30–40 hari',
-        harvestDays: 35,
+        name: "Selada Hijau",
+        emoji: "🥬",
+        harvestRange: "35 - 45 Hari",
+        harvestDays: 40,
         tasks: [
-            { dayOffset: 0, phase: 'Tanam', title: 'Tanam Bibit Selada di Media Gembur', detail: 'Gunakan campuran tanah, kompos, dan sekam bakar (1:1:1). Tempatkan di lokasi teduh-terang.' },
-            { dayOffset: 5, phase: 'Pemeriksaan', title: 'Cek Kelembapan Media & Naungan Siang', detail: 'Akar selada dangkal; pastikan media tetap lembap namun tidak becek.' },
-            { dayOffset: 12, phase: 'Nutrisi', title: 'Pemberian Pupuk Daun Organik / POC Ringan', detail: 'Siramkan pupuk organik cair encer di pagi hari untuk mempercepat pertumbuhan daun hijau.' },
-            { dayOffset: 22, phase: 'Pemeriksaan', title: 'Pemeriksaan Ulat Daun & Siput', detail: 'Periksa sela-sela daun di pagi atau malam hari dan bersihkan gulma kecil di sekitar pot.' },
-            { dayOffset: 35, phase: 'Panen', title: 'Rentang Perkiraan Panen Selada', detail: 'Panen sebelum batang memanjang (bolting) agar rasa daun tetap renyah dan tidak pahit.' }
+            { dayOffset: 0, title: "Sebar Benih Selada di Media Gembur", desc: "Tabur benih di permukaan tanah gembur tanpa ditutup tanah terlalu tebal karena butuh cahaya.", aiPrompt: "Mengapa benih selada tidak boleh dikubur terlalu dalam saat disemai?" },
+            { dayOffset: 7, title: "Penjarangan Bibit & Naungan Parsial", desc: "Sisakan bibit paling sehat dengan jarak 15-20 cm dan lindungi dari terik siang ekstrem.", aiPrompt: "Berapa lama sinar matahari yang dibutuhkan selada hijau setiap hari?" },
+            { dayOffset: 15, title: "Pemupukan Daun (Nitrogen Alami)", desc: "Berikan pupuk organik cair atau kompos kaya Nitrogen agar daun tumbuh lebar dan renyah.", aiPrompt: "Pupuk apa yang paling bagus untuk membuat daun selada tumbuh lebat dan tidak pahit?" },
+            { dayOffset: 25, title: "Jaga Kelembapan Konsisten", desc: "Pastikan tanah selalu lembap; kekurangan air membuat daun selada cepat tua dan terasa pahit.", aiPrompt: "Apa penyebab daun selada terasa pahit saat dipanen?" },
+            { dayOffset: 35, title: "Panen Selada Hijau", desc: "Panen seluruh tanaman atau petik daun bagian luar pada pagi hari saat daun masih segar.", aiPrompt: "Bagaimana cara memanen selada sistem petik daun luar agar bisa tumbuh lagi?" }
         ]
     }
 };
 
-// 2. STATE & STORAGE
-const STORAGE_KEY = 'kebuncuaca_plans_v1';
+// 2. STATE APLIKASI
+const STORAGE_KEY = "kebuncuaca_plans_v1";
+const APIKEY_STORAGE_KEY = "kebuncuaca_gemini_key";
 let plans = [];
 let activePlanId = null;
-let selectedCropKey = 'cabai';
-let taskFilter = 'all';
-let weatherSimMode = 'live'; // 'live' | 'rain' | 'heat'
+let selectedCropKey = "cabai";
+let taskFilter = "all";
+let weatherSimMode = "live";
 let liveForecast = [];
+let chatMessagesHistory = [];
 
-const todayISO = () => {
+// 3. UTILITAS TANGGAL & HELPER
+function todayISO() {
     const d = new Date();
-    const offset = d.getTimezoneOffset();
-    const local = new Date(d.getTime() - offset * 60000);
-    return local.toISOString().split('T')[0];
-};
+    const y = d.getFullYear();
+    const m = String(d.getMonth() + 1).padStart(2, "0");
+    const day = String(d.getDate()).padStart(2, "0");
+    return y + "-" + m + "-" + day;
+}
 
-function addDays(dateStr, days) {
-    const [y, m, d] = dateStr.split('-').map(Number);
-    const dt = new Date(y, m - 1, d);
-    dt.setDate(dt.getDate() + days);
-    return dt;
+function addDays(isoDate, days) {
+    const parts = isoDate.split("-").map(Number);
+    const d = new Date(parts[0], parts[1] - 1, parts[2]);
+    d.setDate(d.getDate() + days);
+    return d;
 }
 
 function formatDateID(dateObj) {
-    return dateObj.toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' });
+    return dateObj.toLocaleDateString("id-ID", { day: "numeric", month: "short", year: "numeric" });
 }
 
-function savePlans() {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify({ plans, activePlanId }));
+function formatShortDay(isoDate) {
+    const parts = isoDate.split("-").map(Number);
+    const d = new Date(parts[0], parts[1] - 1, parts[2]);
+    return d.toLocaleDateString("id-ID", { weekday: "short", day: "numeric", month: "short" });
+}
+
+function createPlanObject(label, locationName, lat, lon, cropKey, startDate) {
+    const guide = CROP_GUIDES[cropKey];
+    return {
+        id: "plan_" + Date.now(),
+        label: label.trim() || (guide.name + " — Kebun Rumah"),
+        locationName: locationName,
+        lat: lat,
+        lon: lon,
+        cropKey: cropKey,
+        startDate: startDate,
+        tasks: guide.tasks.map(function (t, idx) {
+            return {
+                id: "task_" + idx + "_" + Date.now(),
+                dayOffset: t.dayOffset,
+                title: t.title,
+                desc: t.desc,
+                aiPrompt: t.aiPrompt,
+                done: false
+            };
+        })
+    };
 }
 
 function loadPlans() {
     try {
         const raw = localStorage.getItem(STORAGE_KEY);
         if (raw) {
-            const parsed = JSON.parse(raw);
-            if (Array.isArray(parsed.plans) && parsed.plans.length > 0) {
-                plans = parsed.plans;
-                activePlanId = parsed.activePlanId || plans[0].id;
-                return;
-            }
+            plans = JSON.parse(raw);
         }
-    } catch (_) { }
-
-    // Buat 1 rencana contoh awal agar pengguna langsung melihat cara kerjanya
-    const defaultPlan = createPlanObject(
-        'Pot Teras Depan',
-        'Jimbaran, Bali',
-        -8.7907,
-        115.1768,
-        'cabai',
-        todayISO()
-    );
-    plans = [defaultPlan];
-    activePlanId = defaultPlan.id;
-    savePlans();
+    } catch (_) {
+        plans = [];
+    }
+    if (!Array.isArray(plans) || plans.length === 0) {
+        const defaultPlan = createPlanObject("Cabai Rawit — Pot Teras Depan", "Jimbaran, Bali", -8.7907, 115.1768, "cabai", todayISO());
+        plans = [defaultPlan];
+        savePlans();
+    }
+    activePlanId = plans[0].id;
 }
 
-function createPlanObject(label, locationName, lat, lon, cropKey, startDate) {
-    const guide = CROP_GUIDES[cropKey] || CROP_GUIDES.cabai;
-    return {
-        id: 'plan_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
-        label: label.trim() || `Pot ${guide.name}`,
-        locationName,
-        lat,
-        lon,
-        cropKey,
-        startDate,
-        tasks: guide.tasks.map((t, idx) => ({
-            id: `t_${idx}`,
-            dayOffset: t.dayOffset,
-            phase: t.phase,
-            title: t.title,
-            detail: t.detail,
-            done: false,
-            note: ''
-        }))
-    };
+function savePlans() {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(plans));
 }
 
 function getActivePlan() {
-    return plans.find(p => p.id === activePlanId) || plans[0];
+    return plans.find(function (p) { return p.id === activePlanId; }) || plans[0];
 }
 
-// 3. RENDER SWITCHER & KALENDER KEBUNKU
+// 4. RENDER KALENDER & RENCANA TANAM
 function renderPlanSwitcher() {
-    const container = document.getElementById('plan-switcher');
-    container.innerHTML = plans.map(p => {
+    const container = document.getElementById("plan-switcher");
+    if (!container) return;
+    container.innerHTML = plans.map(function (p) {
         const guide = CROP_GUIDES[p.cropKey];
         const isActive = p.id === activePlanId;
-        return `
-            <button type="button" data-plan-id="${p.id}" class="plan-switch-btn px-3 py-1.5 rounded-full text-xs font-semibold transition-all cursor-pointer ${isActive
-                ? 'bg-limeAccent text-forest shadow-sm'
-                : 'bg-forestDark text-cream/85 border border-white/15 hover:text-white'
-            }">
-                ${guide.emoji} ${p.label}
-            </button>
-        `;
-    }).join('');
+        const cls = isActive
+            ? "bg-forest text-white border-forest shadow-sm"
+            : "bg-cream text-ink border-black/15 hover:border-forest";
+        return '<button type="button" data-plan-id="' + p.id + '" class="plan-switch-btn px-3.5 py-2 rounded-full border text-xs font-semibold transition-all flex items-center gap-1.5 ' + cls + '">' +
+            '<span>' + guide.emoji + '</span>' +
+            '<span>' + p.label + '</span>' +
+            '</button>';
+    }).join("");
 
-    container.querySelectorAll('.plan-switch-btn').forEach(btn => {
-        btn.addEventListener('click', () => {
+    container.querySelectorAll(".plan-switch-btn").forEach(function (btn) {
+        btn.addEventListener("click", function () {
             activePlanId = btn.dataset.planId;
             savePlans();
             renderAll();
@@ -165,90 +160,57 @@ function renderCalendarSection() {
     if (!plan) return;
     const guide = CROP_GUIDES[plan.cropKey];
 
-    document.getElementById('active-crop-emoji').textContent = guide.emoji;
-    document.getElementById('active-plan-title').textContent = `${guide.name} — ${plan.label}`;
+    document.getElementById("active-crop-emoji").textContent = guide.emoji;
+    document.getElementById("active-plan-title").textContent = plan.label;
 
     const startObj = addDays(plan.startDate, 0);
     const harvestObj = addDays(plan.startDate, guide.harvestDays);
-    document.getElementById('active-plan-meta').textContent =
-        `Lokasi: ${plan.locationName} • Mulai tanam: ${formatDateID(startObj)} • Estimasi panen: ${formatDateID(harvestObj)} (${guide.harvestRange})`;
+    document.getElementById("active-plan-meta").textContent =
+        "Lokasi: " + plan.locationName + " • Mulai tanam: " + formatDateID(startObj) + " • Estimasi panen: " + formatDateID(harvestObj) + " (" + guide.harvestRange + ")";
 
-    // Hitung progres
-    const doneCount = plan.tasks.filter(t => t.done).length;
+    const doneCount = plan.tasks.filter(function (t) { return t.done; }).length;
     const pct = Math.round((doneCount / plan.tasks.length) * 100);
-    document.getElementById('progress-bar-fill').style.width = `${pct}%`;
-    document.getElementById('progress-text').textContent = `${pct}% Selesai (${doneCount}/${plan.tasks.length})`;
+    document.getElementById("progress-bar-fill").style.width = pct + "%";
+    document.getElementById("progress-text").textContent = pct + "% Selesai (" + doneCount + "/" + plan.tasks.length + ")";
 
-    // Filter daftar kegiatan
-    const filteredTasks = plan.tasks.filter(t => {
-        if (taskFilter === 'done') return t.done;
-        if (taskFilter === 'pending') return !t.done;
+    const filteredTasks = plan.tasks.filter(function (t) {
+        if (taskFilter === "done") return t.done;
+        if (taskFilter === "pending") return !t.done;
         return true;
     });
 
-    const listEl = document.getElementById('schedule-list');
+    const listEl = document.getElementById("schedule-list");
     if (filteredTasks.length === 0) {
-        listEl.innerHTML = `<div class="text-center py-8 text-xs text-muted bg-white rounded-2xl border editorial-border">Tidak ada kegiatan pada filter ini.</div>`;
+        listEl.innerHTML = '<div class="text-center py-8 text-xs text-muted bg-white/60 rounded-2xl border border-dashed border-black/15">Tidak ada jadwal pada filter ini.</div>';
         return;
     }
 
-    listEl.innerHTML = filteredTasks.map(task => {
+    listEl.innerHTML = filteredTasks.map(function (task) {
         const dueDate = addDays(plan.startDate, task.dayOffset);
-        const phaseBadgeColor = {
-            'Tanam': 'bg-emerald-100 text-emerald-900',
-            'Perawatan': 'bg-sky-100 text-sky-900',
-            'Nutrisi': 'bg-amber-100 text-amber-900',
-            'Pemeriksaan': 'bg-purple-100 text-purple-900',
-            'Panen': 'bg-limeAccent text-forest'
-        }[task.phase] || 'bg-creamDark text-ink';
+        const cardBg = task.done ? "bg-white/60 border-black/10 opacity-75" : "bg-white border-black/10 shadow-sm";
+        const titleCls = task.done ? "line-through text-muted" : "text-ink";
+        const checkedAttr = task.done ? "checked" : "";
+        return '<div class="p-3.5 rounded-2xl border ' + cardBg + ' transition-all flex items-start justify-between gap-3">' +
+            '<div class="flex items-start gap-3">' +
+            '<input type="checkbox" data-task-id="' + task.id + '" ' + checkedAttr + ' class="task-checkbox mt-1 w-4 h-4 accent-[#163628] rounded cursor-pointer" />' +
+            '<div>' +
+            '<div class="flex flex-wrap items-center gap-2 mb-1">' +
+            '<span class="px-2 py-0.5 rounded-md bg-sageLight text-forest text-[11px] font-bold">Hari ke-' + task.dayOffset + '</span>' +
+            '<span class="text-[11px] text-muted font-medium">' + formatDateID(dueDate) + '</span>' +
+            '</div>' +
+            '<h4 class="text-sm font-bold ' + titleCls + '">' + task.title + '</h4>' +
+            '<p class="text-xs text-muted mt-0.5 leading-relaxed">' + task.desc + '</p>' +
+            '</div>' +
+            '</div>' +
+            '<button type="button" data-ai-prompt="' + task.aiPrompt.replace(/"/g, "&quot;") + '" class="ask-task-ai-btn shrink-0 px-2.5 py-1.5 rounded-xl bg-creamDark hover:bg-limeSoft text-forest text-[11px] font-semibold transition-all flex items-center gap-1">' +
+            '<i data-lucide="sparkles" class="w-3 h-3"></i> Tanya AI' +
+            '</button>' +
+            '</div>';
+    }).join("");
 
-        return `
-            <div class="bg-white border editorial-border rounded-2xl p-4 transition-all ${task.done ? 'opacity-75' : ''}">
-                <div class="flex items-start gap-3">
-                    <input type="checkbox" data-task-id="${task.id}" ${task.done ? 'checked' : ''} class="task-checkbox mt-1 w-4 h-4 accent-[#2D4739] rounded cursor-pointer shrink-0">
-
-                    <div class="flex-1 min-w-0 space-y-1.5">
-                        <div class="flex flex-wrap items-center justify-between gap-2">
-                            <div class="flex flex-wrap items-center gap-1.5">
-                                <span class="text-[10px] font-bold uppercase px-2 py-0.5 rounded-full ${phaseBadgeColor}">${task.phase}</span>
-                                <span class="text-[11px] font-semibold text-forest">Hari ke-${task.dayOffset} • ${formatDateID(dueDate)}</span>
-                            </div>
-
-                            <button type="button" data-ask-task="${task.title}" class="ask-task-ai-btn inline-flex items-center gap-1 text-[11px] font-semibold text-forest bg-limeAccent/45 hover:bg-limeAccent px-2.5 py-1 rounded-lg transition-colors cursor-pointer">
-                                <i data-lucide="sparkles" class="w-3 h-3"></i>
-                                <span>Tanya AI</span>
-                            </button>
-                        </div>
-
-                        <h4 class="font-display font-bold text-sm text-ink ${task.done ? 'line-through text-muted' : ''}">
-                            ${task.title}
-                        </h4>
-                        <p class="text-xs text-muted leading-relaxed">
-                            ${task.detail}
-                        </p>
-
-                        <!-- Catatan singkat pengguna -->
-                        <div class="pt-1.5">
-                            <input
-                                type="text"
-                                data-note-task-id="${task.id}"
-                                value="${task.note.replace(/"/g, '&quot;')}"
-                                placeholder="Tambah catatan singkat (misal: daun segar, sudah diberi kompos)..."
-                                class="task-note-input w-full bg-cream/70 border border-black/10 rounded-xl px-3 py-1.5 text-[11px] text-ink placeholder-muted/75 focus:outline-none focus:border-forest focus:bg-white"
-                            >
-                        </div>
-                    </div>
-                </div>
-            </div>
-        `;
-    }).join('');
-
-    lucide.createIcons();
-
-    // Event listener checkbox selesai
-    listEl.querySelectorAll('.task-checkbox').forEach(cb => {
-        cb.addEventListener('change', () => {
-            const target = plan.tasks.find(t => t.id === cb.dataset.taskId);
+    listEl.querySelectorAll(".task-checkbox").forEach(function (cb) {
+        cb.addEventListener("change", function () {
+            const target = plan.tasks.find(function (t) { return t.id === cb.dataset.taskId; });
             if (target) {
                 target.done = cb.checked;
                 savePlans();
@@ -257,87 +219,92 @@ function renderCalendarSection() {
         });
     });
 
-    // Event listener catatan singkat
-    listEl.querySelectorAll('.task-note-input').forEach(inp => {
-        inp.addEventListener('input', () => {
-            const target = plan.tasks.find(t => t.id === inp.dataset.noteTaskId);
-            if (target) {
-                target.note = inp.value;
-                savePlans();
-            }
+    listEl.querySelectorAll(".ask-task-ai-btn").forEach(function (btn) {
+        btn.addEventListener("click", function () {
+            const prompt = btn.dataset.aiPrompt;
+            document.getElementById("asisten-ai").scrollIntoView({ behavior: "smooth" });
+            submitAIQuestion(prompt);
         });
     });
 
-    listEl.querySelectorAll('.ask-task-ai-btn').forEach(btn => {
-        btn.addEventListener('click', () => {
-            const question = `Jelaskan langkah praktis dan hal yang perlu diperhatikan saat melakukan "${btn.dataset.askTask}" pada tanaman ${guide.name} di pot.`;
-            submitAIQuestion(question);
-            document.getElementById('asisten-ai').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-        });
-    });
+    if (window.lucide) window.lucide.createIcons();
 }
 
-// 4. CUACA 5 HARI (OPEN-METEO API + SIMULASI)
-function describeWmoCode(code) {
-    if (code === 0) return { label: 'Cerah', icon: 'sun' };
-    if (code <= 3) return { label: 'Berawan', icon: 'cloud-sun' };
-    if (code >= 51 && code <= 67) return { label: 'Gerimis / Hujan', icon: 'cloud-rain' };
-    if (code >= 80 && code <= 99) return { label: 'Hujan Lebat', icon: 'cloud-lightning' };
-    return { label: 'Lembap', icon: 'cloud' };
+// 5. PRAKIRAAN CUACA 5 HARI & REKOMENDASI OTOMATIS
+function mapWeatherCode(code) {
+    if (code === 0) return { label: "Cerah", icon: "sun" };
+    if (code >= 1 && code <= 3) return { label: "Berawan", icon: "cloud-sun" };
+    if (code >= 45 && code <= 48) return { label: "Berkabut", icon: "cloud" };
+    if ((code >= 51 && code <= 67) || (code >= 80 && code <= 82)) return { label: "Hujan", icon: "cloud-rain" };
+    if (code >= 95) return { label: "Badai Petir", icon: "cloud-lightning" };
+    return { label: "Cerah Berawan", icon: "cloud-sun" };
+}
+
+function buildFallbackForecast() {
+    const base = new Date();
+    const sample = [
+        { maxTemp: 31, rainProb: 20, rainMm: 0.4, label: "Cerah Berawan", icon: "cloud-sun" },
+        { maxTemp: 29, rainProb: 65, rainMm: 8.2, label: "Hujan Ringan", icon: "cloud-rain" },
+        { maxTemp: 32, rainProb: 15, rainMm: 0.0, label: "Cerah", icon: "sun" },
+        { maxTemp: 30, rainProb: 40, rainMm: 2.1, label: "Berawan", icon: "cloud-sun" },
+        { maxTemp: 31, rainProb: 25, rainMm: 0.5, label: "Cerah Berawan", icon: "cloud-sun" }
+    ];
+    return sample.map(function (item, idx) {
+        const d = new Date(base);
+        d.setDate(base.getDate() + idx);
+        const y = d.getFullYear();
+        const m = String(d.getMonth() + 1).padStart(2, "0");
+        const day = String(d.getDate()).padStart(2, "0");
+        return Object.assign({ date: y + "-" + m + "-" + day }, item);
+    });
 }
 
 async function loadWeatherForActivePlan() {
     const plan = getActivePlan();
     if (!plan) return;
-
-    document.getElementById('weather-location-subtitle').textContent = `Lokasi: ${plan.locationName}`;
+    document.getElementById("weather-location-label").textContent = "Lokasi kebun: " + plan.locationName;
 
     try {
-        const url = `https://api.open-meteo.com/v1/forecast?latitude=${plan.lat}&longitude=${plan.lon}&daily=weather_code,temperature_2m_max,precipitation_probability_max,precipitation_sum&timezone=auto&forecast_days=5`;
+        const url = "https://api.open-meteo.com/v1/forecast?latitude=" + plan.lat + "&longitude=" + plan.lon + "&daily=weather_code,temperature_2m_max,precipitation_sum,precipitation_probability_max&timezone=auto&forecast_days=5";
         const res = await fetch(url);
-        if (!res.ok) throw new Error('Weather fetch failed');
+        if (!res.ok) throw new Error("Weather fetch failed");
         const data = await res.json();
+        const d = data.daily;
 
-        liveForecast = data.daily.time.slice(0, 5).map((dateStr, idx) => {
-            const dObj = addDays(dateStr, 0);
-            const dayName = idx === 0
-                ? 'Hari Ini'
-                : dObj.toLocaleDateString('id-ID', { weekday: 'short', day: 'numeric' });
-            const info = describeWmoCode(data.daily.weather_code[idx]);
+        liveForecast = d.time.map(function (dateStr, i) {
+            const info = mapWeatherCode(d.weather_code[i]);
             return {
-                dayName,
-                maxTemp: Math.round(data.daily.temperature_2m_max[idx]),
-                rainProb: data.daily.precipitation_probability_max[idx] ?? 0,
-                rainMm: data.daily.precipitation_sum[idx] ?? 0,
+                date: dateStr,
+                maxTemp: Math.round(d.temperature_2m_max[i]),
+                rainProb: d.precipitation_probability_max[i] || 0,
+                rainMm: Number((d.precipitation_sum[i] || 0).toFixed(1)),
                 label: info.label,
                 icon: info.icon
             };
         });
     } catch (_) {
-        liveForecast = [
-            { dayName: 'Hari Ini', maxTemp: 30, rainProb: 25, rainMm: 1.0, label: 'Cerah Berawan', icon: 'sun' },
-            { dayName: 'Besok', maxTemp: 29, rainProb: 35, rainMm: 2.5, label: 'Berawan', icon: 'cloud-sun' },
-            { dayName: 'Hari +2', maxTemp: 28, rainProb: 45, rainMm: 5.0, label: 'Gerimis', icon: 'cloud-rain' },
-            { dayName: 'Hari +3', maxTemp: 30, rainProb: 20, rainMm: 0.5, label: 'Cerah', icon: 'sun' },
-            { dayName: 'Hari +4', maxTemp: 31, rainProb: 15, rainMm: 0.0, label: 'Cerah', icon: 'sun' }
-        ];
+        liveForecast = buildFallbackForecast();
     }
 
     renderWeatherSection();
 }
 
 function getEffective5DayForecast() {
-    if (weatherSimMode === 'rain') {
-        return liveForecast.map((d, i) => i < 2
-            ? { ...d, maxTemp: 25, rainProb: 90, rainMm: 32.0, label: 'Hujan Lebat', icon: 'cloud-lightning' }
-            : { ...d, maxTemp: 27, rainProb: 65, rainMm: 12.0, label: 'Hujan Ringan', icon: 'cloud-rain' }
-        );
+    if (weatherSimMode === "rain") {
+        return liveForecast.map(function (d, i) {
+            if (i < 2) {
+                return Object.assign({}, d, { maxTemp: 25, rainProb: 90, rainMm: 32.0, label: "Hujan Lebat", icon: "cloud-lightning" });
+            }
+            return Object.assign({}, d, { maxTemp: 27, rainProb: 65, rainMm: 12.0, label: "Hujan Ringan", icon: "cloud-rain" });
+        });
     }
-    if (weatherSimMode === 'heat') {
-        return liveForecast.map((d, i) => i < 3
-            ? { ...d, maxTemp: 35, rainProb: 5, rainMm: 0.0, label: 'Terik Panas', icon: 'sun' }
-            : { ...d, maxTemp: 33, rainProb: 15, rainMm: 0.0, label: 'Cerah Terik', icon: 'sun' }
-        );
+    if (weatherSimMode === "heat") {
+        return liveForecast.map(function (d, i) {
+            if (i < 3) {
+                return Object.assign({}, d, { maxTemp: 35, rainProb: 5, rainMm: 0.0, label: "Terik Panas", icon: "sun" });
+            }
+            return Object.assign({}, d, { maxTemp: 33, rainProb: 15, rainMm: 0.0, label: "Cerah Terik", icon: "sun" });
+        });
     }
     return liveForecast;
 }
@@ -346,276 +313,486 @@ function renderWeatherSection() {
     const plan = getActivePlan();
     const guide = CROP_GUIDES[plan.cropKey];
     const days = getEffective5DayForecast();
+    if (!days || days.length === 0) return;
 
-    const badgeEl = document.getElementById('weather-badge');
-    badgeEl.textContent = weatherSimMode === 'live'
-        ? 'Open-Meteo Live'
-        : (weatherSimMode === 'rain' ? 'Simulasi Hujan Lebat' : 'Simulasi Terik Panas');
+    const cardsEl = document.getElementById("weather-cards");
+    cardsEl.innerHTML = days.map(function (day, idx) {
+        const dayTitle = idx === 0 ? "Hari Ini" : formatShortDay(day.date);
+        const cardStyle = idx === 0 ? "bg-forest text-white border-forest" : "bg-white text-ink border-black/10";
+        const subColor = idx === 0 ? "text-white/75" : "text-muted";
+        return '<div class="p-3 rounded-2xl border ' + cardStyle + ' text-center flex flex-col items-center justify-between">' +
+            '<span class="text-[11px] font-bold ' + subColor + '">' + dayTitle + '</span>' +
+            '<div class="my-2"><i data-lucide="' + day.icon + '" class="w-6 h-6 mx-auto"></i></div>' +
+            '<div class="text-base font-extrabold">' + day.maxTemp + '°C</div>' +
+            '<div class="text-[11px] font-medium mt-0.5">' + day.label + '</div>' +
+            '<div class="text-[10px] ' + subColor + ' mt-1">Hujan ' + day.rainProb + '% (' + day.rainMm + ' mm)</div>' +
+            '</div>';
+    }).join("");
 
-    // Render 5 kartu hari
-    const gridEl = document.getElementById('forecast-5day-grid');
-    gridEl.innerHTML = days.map(d => `
-        <div class="bg-white border editorial-border rounded-2xl p-3 flex flex-col justify-between">
-            <div class="flex items-center justify-between mb-1.5">
-                <span class="text-[11px] font-bold text-forest">${d.dayName}</span>
-                <i data-lucide="${d.icon}" class="w-4 h-4 text-forest"></i>
-            </div>
-            <div class="text-lg font-display font-bold text-ink">${d.maxTemp}°C</div>
-            <div class="text-[11px] text-muted truncate">${d.label}</div>
-            <div class="mt-2 pt-1.5 border-t editorial-border text-[10px] font-semibold text-forest flex items-center justify-between">
-                <span>Hujan</span>
-                <span>${d.rainProb}%</span>
-            </div>
-        </div>
-    `).join('');
+    const alertBox = document.getElementById("weather-alert-box");
+    const alertTitle = document.getElementById("weather-alert-title");
+    const alertDesc = document.getElementById("weather-alert-desc");
 
-    // Evaluasi Pengingat Cerdas
-    const maxRainProb = Math.max(...days.slice(0, 2).map(d => d.rainProb));
-    const maxRainMm = Math.max(...days.slice(0, 2).map(d => d.rainMm));
-    const maxTemp = Math.max(...days.slice(0, 2).map(d => d.maxTemp));
+    const heavyRainSoon = days.slice(0, 2).some(function (d) { return d.rainProb >= 70 || d.rainMm >= 15; });
+    const hotDrySoon = days.slice(0, 3).some(function (d) { return d.maxTemp >= 33 && d.rainProb <= 20; });
 
-    const alertIcon = document.getElementById('weather-alert-icon');
-    const alertTitle = document.getElementById('weather-alert-title');
-    const alertTag = document.getElementById('weather-alert-tag');
-    const alertDesc = document.getElementById('weather-alert-desc');
-
-    if (maxRainProb >= 70 || maxRainMm >= 15) {
-        alertIcon.className = 'w-9 h-9 rounded-xl bg-sky-100 text-sky-800 flex items-center justify-center shrink-0 mt-0.5';
-        alertIcon.innerHTML = `<i data-lucide="cloud-rain" class="w-5 h-5"></i>`;
-        alertTitle.textContent = 'Peringatan Hujan Lebat: Cek Saluran Air & Keamanan Pot';
-        alertTag.className = 'text-[10px] font-bold uppercase px-2 py-0.5 rounded-full bg-sky-100 text-sky-900';
-        alertTag.textContent = `Peluang Hujan ${maxRainProb}%`;
-        alertDesc.textContent = `Pastikan lubang drainase bawah pot ${guide.name} tidak tersumbat tanah, geser pot ke area semi-teduh jika angin kencang, dan tunda pemupukan tabur agar nutrisi tidak hanyut.`;
-    } else if (maxTemp >= 33) {
-        alertIcon.className = 'w-9 h-9 rounded-xl bg-amber-100 text-amber-800 flex items-center justify-center shrink-0 mt-0.5';
-        alertIcon.innerHTML = `<i data-lucide="flame" class="w-5 h-5"></i>`;
-        alertTitle.textContent = 'Peringatan Cuaca Terik: Jaga Kelembapan Media Pot';
-        alertTag.className = 'text-[10px] font-bold uppercase px-2 py-0.5 rounded-full bg-amber-100 text-amber-900';
-        alertTag.textContent = `Suhu Hingga ${maxTemp}°C`;
-        alertDesc.textContent = `Media tanam di pot ${guide.name} lebih cepat mengering. Siram pada pagi hari sebelum pukul 08.00 dan tambahkan mulsa daun kering tipis di permukaan media.`;
+    if (heavyRainSoon) {
+        alertBox.className = "rounded-2xl p-4 border border-sky-300 bg-sky-50 text-sky-950 flex items-start gap-3";
+        alertTitle.textContent = "Peringatan Hujan Lebat — Sesuaikan Perawatan " + guide.name;
+        alertDesc.textContent = "Tunda penyiraman manual dan pemupukan daun agar pupuk tidak hanyut tercuci hujan. Pastikan lubang drainase pot terbuka dan pindahkan bibit muda ke bawah naungan.";
+    } else if (hotDrySoon) {
+        alertBox.className = "rounded-2xl p-4 border border-amber-300 bg-amber-50 text-amber-950 flex items-start gap-3";
+        alertTitle.textContent = "Cuaca Terik & Kering — Jaga Kelembapan " + guide.name;
+        alertDesc.textContent = "Suhu mencapai >= 33°C dengan peluang hujan rendah. Siram pagi sebelum pukul 08.00 dan tambahkan siraman sore ringan jika permukaan tanah mengering.";
     } else {
-        alertIcon.className = 'w-9 h-9 rounded-xl bg-emerald-100 text-emerald-800 flex items-center justify-center shrink-0 mt-0.5';
-        alertIcon.innerHTML = `<i data-lucide="sun" class="w-5 h-5"></i>`;
-        alertTitle.textContent = 'Cuaca Bersahabat untuk Jadwal Kebun';
-        alertTag.className = 'text-[10px] font-bold uppercase px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800';
-        alertTag.textContent = 'Kondisi Ideal';
-        alertDesc.textContent = `Suhu harian sekitar ${maxTemp}°C dengan curah hujan rendah. Anda dapat menjalankan jadwal penyiraman, pemupukan, atau pemeriksaan ${guide.name} seperti rencana.`;
+        alertBox.className = "rounded-2xl p-4 border border-emerald-200 bg-sageLight/60 text-forest flex items-start gap-3";
+        alertTitle.textContent = "Cuaca Mendukung untuk Jadwal " + guide.name;
+        alertDesc.textContent = "Kondisi suhu dan curah hujan 5 hari ke depan tergolong stabil. Lanjutkan jadwal penyiraman, pemupukan, atau perempelan sesuai kalender hari ini.";
     }
 
-    lucide.createIcons();
+    if (window.lucide) window.lucide.createIcons();
 }
 
-// 5. ASISTEN BUDIDAYA AI (KONTEKSTUAL & GEMINI API OPSIONAL)
+// 6. ASISTEN BUDIDAYA AI (BEKERJA BAIK TANPA API MAUPUN DENGAN API)
+const AI_KNOWLEDGE = [
+    {
+        keys: ["mulsa", "penutup tanah"],
+        answer: "Mulsa adalah bahan penutup permukaan tanah di sekitar pangkal tanaman (seperti jerami kering, sekam padi, atau daun kering). Fungsinya menjaga kelembapan tanah agar tidak cepat menguap saat terik, menekan pertumbuhan gulma, serta mencegah percikan tanah saat hujan yang bisa membawa jamur ke daun."
+    },
+    {
+        keys: ["drainase", "genangan", "menggenang"],
+        answer: "Drainase adalah jalur pembuangan kelebihan air dari media tanam. Pada pot atau polybag, drainase yang baik berarti lubang di dasar pot tidak tersumbat dan campuran tanah diberi sekam bakar atau pasir agar air siraman langsung mengalir keluar dan akar tidak membusuk."
+    },
+    {
+        keys: ["perempelan", "tunas air", "pruning", "pangkas"],
+        answer: "Perempelan (pruning) adalah pemangkasan tunas-tunas kecil yang tumbuh di ketiak daun di bawah cabang utama. Tujuannya agar nutrisi fokus pada pembentukan batang utama, bunga, dan buah, sekaligus memperlancar sirkulasi udara sehingga tanaman tidak lembap dan terserang jamur."
+    },
+    {
+        keys: ["ajir", "penyangga"],
+        answer: "Ajir adalah bilah bambu atau kayu yang ditancapkan di samping batang tanaman (seperti cabai dan tomat) lalu diikat longgar. Ajir menopang tanaman agar tidak roboh saat tertiup angin atau saat mulai berbuah lebat."
+    },
+    {
+        keys: ["rontok", "bunga"],
+        answer: "Kerontokan bunga umumnya dipicu oleh fluktuasi air (terlalu kering lalu tiba-tiba basah kuyup), kekurangan unsur Kalium/Kalsium, atau suhu terlalu panas. Jaga penyiraman tetap konsisten di pangkal akar dan kurangi pupuk Nitrogen berlebih saat tanaman mulai berbunga."
+    },
+    {
+        keys: ["pahit", "selada"],
+        answer: "Daun selada terasa pahit biasanya karena tanaman mengalami stres panas, kekurangan air, atau terlambat dipanen sehingga mulai membentuk tangkai bunga (bolting). Simpan selada di tempat yang mendapat naungan saat siang terik dan panen pada umur 35-45 hari."
+    },
+    {
+        keys: ["apel"],
+        answer: "Cara menanam apel: (1) Gunakan bibit okulasi/cangkok varietas dataran sedang-tinggi (seperti Apel Manalagi atau Rome Beauty) karena menanam dari biji membutuhkan waktu sangat lama; (2) Siapkan lubang tanam 60x60x60 cm dengan campuran tanah gembur, kompos matang, dan sekam; (3) Tanam di area sinar matahari penuh dengan drainase baik, siram rutin tanpa menggenang, beri pupuk NPK & Kalium bertahap, serta lakukan pemangkasan cabang air dan perompesan daun untuk merangsang pembungaan."
+    },
+    {
+        keys: ["jeruk", "mangga", "jambu", "alpukat", "anggur", "kelengkeng", "durian"],
+        answer: "Untuk menanam tanaman buah tersebut di pekarangan atau pot besar (tabulampot): pilih bibit okulasi/sambung pucuk agar cepat berbuah, gunakan media campuran tanah gembur, kompos matang, dan sekam bakar (1:1:1), pastikan sinar matahari penuh minimal 6-8 jam/hari, siram rutin pagi/sore, dan berikan pupuk NPK tinggi Kalium serta Fosfat saat memasuki fase pembungaan."
+    },
+    {
+        keys: ["padi", "sawah", "gabah"],
+        answer: "Untuk menanam padi secara dasar: (1) Rendam benih unggul 24 jam lalu semai di persemaian selama 15-20 hari; (2) Pindahkan bibit ke lahan berlumpur gembur dengan jarak tanam 20x20 cm; (3) Jaga ketinggian air macak-macak hingga fase pengisian bulir, beri pupuk N-P-K bertahap, lalu keringkan lahan 10 hari sebelum panen (umur 90-115 hari)."
+    },
+    {
+        keys: ["jagung", "kangkung", "bayam", "terong", "timun", "bawang", "stroberi", "sawi", "pakcoy"],
+        answer: "Untuk budidaya tanaman sayuran tersebut: semai benih pada media gembur kaya kompos (tanah + kompos + sekam bakar), tempatkan di lokasi dengan sinar matahari 6-8 jam/hari, siram pagi dan sore secukupnya tanpa menggenang, serta beri pupuk kaya Nitrogen (seperti kompos atau POC) pada masa pertumbuhan daun dan pupuk Kalium saat berbuah."
+    },
+    {
+        keys: ["semai", "benih", "berkecambah", "bibit"],
+        answer: "Agar benih cepat berkecambah: rendam benih dalam air hangat kuku selama 3-6 jam untuk mematahkan masa dormansi, semai pada media halus (cocopeat dan kompos ayakan) sedalam 0,5 cm, semprot halus menggunakan sprayer agar lembap merata, dan simpan di tempat teduh hingga muncul tunas pertama."
+    },
+    {
+        keys: ["kompos", "media tanam", "tanah gembur", "sekam"],
+        answer: "Racikan media tanam ideal untuk kebun pot/polybag adalah campuran tanah gembur (topsoil), kompos/pupuk kandang matang, dan sekam bakar dengan perbandingan 1:1:1. Kompos menyediakan nutrisi alami, sedangkan sekam bakar menjaga porositas agar akar mudah bernapas dan tidak busuk."
+    },
+    {
+        keys: ["hidroponik", "nft", "wick", "rockwool"],
+        answer: "Untuk memulai hidroponik sederhana (sistem sumbu/wick): semai benih di media rockwool yang dibasahi air bersih hingga berdaun 3-4 helai, pindahkan ke netpot berisi kain flanel di atas bak larutan nutrisi AB Mix (PPM 600-900 untuk sayuran daun), dan pastikan mendapat cahaya matahari minimal 5-6 jam/hari."
+    }
+];
+
 function renderQuickAIChips() {
     const plan = getActivePlan();
     const guide = CROP_GUIDES[plan.cropKey];
     const chips = [
-        `Cara cek drainase pot ${guide.name}?`,
-        `Tanda ${guide.name} siap panen?`,
-        `Apa itu mulsa dan ajir?`
+        "Apa itu mulsa dan manfaatnya?",
+        "Bagaimana cara menjaga drainase pot?",
+        "Cara merawat " + guide.name + " saat hujan lebat",
+        guide.tasks[0].aiPrompt
     ];
+    const container = document.getElementById("ai-quick-chips");
+    if (!container) return;
+    container.innerHTML = chips.map(function (c) {
+        return '<button type="button" data-q="' + c.replace(/"/g, "&quot;") + '" class="ai-chip-btn px-3 py-1 rounded-full bg-creamDark hover:bg-limeSoft text-forest text-[11px] font-semibold transition-all">' + c + '</button>';
+    }).join("");
 
-    const container = document.getElementById('quick-ai-chips');
-    container.innerHTML = chips.map(q => `
-        <button type="button" class="quick-chip text-[11px] font-medium bg-white hover:bg-limeAccent/60 text-ink border editorial-border px-2.5 py-1 rounded-full transition-colors cursor-pointer">
-            ${q}
-        </button>
-    `).join('');
-
-    container.querySelectorAll('.quick-chip').forEach(btn => {
-        btn.addEventListener('click', () => submitAIQuestion(btn.textContent.trim()));
+    container.querySelectorAll(".ai-chip-btn").forEach(function (btn) {
+        btn.addEventListener("click", function () {
+            submitAIQuestion(btn.dataset.q);
+        });
     });
 }
 
-function appendChatBubble(sender, text, isUser = false) {
-    const history = document.getElementById('ai-chat-history');
-    const div = document.createElement('div');
+function appendChatBubble(sender, text, isUser) {
+    const box = document.getElementById("ai-chat-history");
+    if (!box) return null;
+    const div = document.createElement("div");
     if (isUser) {
-        div.className = 'bg-forest text-white rounded-2xl rounded-tr-sm p-3 ml-6';
-        div.textContent = text;
+        div.className = "bg-forest text-white rounded-2xl p-3 text-xs leading-relaxed ml-8";
+        div.innerHTML = '<span class="font-bold text-limeSoft block mb-1">' + sender + '</span><div>' + text + '</div>';
     } else {
-        div.className = 'bg-creamDark/80 text-ink rounded-2xl rounded-tl-sm p-3 mr-4';
-        div.innerHTML = `<span class="font-bold text-forest block mb-1">${sender}</span>${text.replace(/\n/g, '<br>')}`;
+        div.className = "bg-creamDark rounded-2xl p-3 text-xs text-ink leading-relaxed mr-6";
+        div.innerHTML = '<span class="font-bold text-forest block mb-1">' + sender + '</span><div>' + text + '</div>';
     }
-    history.appendChild(div);
-    history.scrollTop = history.scrollHeight;
+    box.appendChild(div);
+    box.scrollTop = box.scrollHeight;
     return div;
 }
 
-function buildVerifiedLocalAnswer(question) {
+async function fetchWithTimeout(url, options, timeoutMs) {
+    const controller = new AbortController();
+    const timer = setTimeout(function () { controller.abort(); }, timeoutMs);
+    try {
+        const res = await fetch(url, Object.assign({}, options, { signal: controller.signal }));
+        clearTimeout(timer);
+        return res;
+    } catch (err) {
+        clearTimeout(timer);
+        throw err;
+    }
+}
+
+async function fetchWikipediaSummaryID(question) {
+    try {
+        const cleaned = question
+            .toLowerCase()
+            .replace(/^(bagaimana|gimana|apa itu|apa yang dimaksud|jelaskan|cara|tips|mengapa|kenapa|berapa|kapan|sebutkan|tolong)\s+/gi, "")
+            .replace(/[?.,!]/g, "")
+            .trim();
+        if (!cleaned) return null;
+
+        const searchUrl = "https://id.wikipedia.org/w/api.php?action=query&list=search&srsearch=" + encodeURIComponent(cleaned) + "&format=json&origin=*&srlimit=1";
+        const searchRes = await fetchWithTimeout(searchUrl, {}, 4000);
+        if (!searchRes.ok) return null;
+        const searchData = await searchRes.json();
+        const firstHit = searchData && searchData.query && searchData.query.search && searchData.query.search[0];
+        if (!firstHit) return null;
+
+        const summaryUrl = "https://id.wikipedia.org/api/rest_v1/page/summary/" + encodeURIComponent(firstHit.title);
+        const sumRes = await fetchWithTimeout(summaryUrl, {}, 4000);
+        if (!sumRes.ok) return null;
+        const sumData = await sumRes.json();
+        if (sumData && sumData.extract && sumData.extract.length > 40) {
+            const sentences = sumData.extract.split(". ").slice(0, 3).join(". ");
+            return sentences.endsWith(".") ? sentences : (sentences + ".");
+        }
+    } catch (_) {}
+    return null;
+}
+
+async function buildSmartLocalAnswer(question) {
+    const qLower = question.toLowerCase();
     const plan = getActivePlan();
     const guide = CROP_GUIDES[plan.cropKey];
-    const q = question.toLowerCase();
+    const days = getEffective5DayForecast();
+    const todayWeather = days[0] ? (days[0].label + " (" + days[0].maxTemp + "°C, peluang hujan " + days[0].rainProb + "%)") : "cerah berawan";
 
-    if (q.includes('drainase')) {
-        return `<strong>Drainase pot</strong> adalah kelancaran aliran air berlebih keluar dari dasar pot. Pastikan terdapat 3–5 lubang di dasar pot ${guide.name} dan beri lapisan kerikil atau sekam kasar di dasar pot agar akar tidak terendam saat hujan lebat.`;
+    // 1. Cek basis pengetahuan budidaya & berkebun lokal
+    for (let i = 0; i < AI_KNOWLEDGE.length; i++) {
+        const item = AI_KNOWLEDGE[i];
+        const matched = item.keys.some(function (k) { return qLower.indexOf(k) !== -1; });
+        if (matched) {
+            return item.answer;
+        }
     }
-    if (q.includes('mulsa') || q.includes('ajir')) {
-        return `<strong>Ajir</strong> adalah tongkat penyangga (bambu/kayu) untuk menopang batang agar tidak rebah tertiup angin. Sedangkan <strong>mulsa</strong> adalah penutup permukaan media tanam (seperti daun kering atau sekam) untuk menahan penguapan air saat cuaca terik.`;
+
+    // 2. Cek pertanyaan terkait umur / masa panen tanaman
+    if (qLower.indexOf("umur") !== -1 || qLower.indexOf("panen") !== -1 || qLower.indexOf("berapa hari") !== -1 || qLower.indexOf("lama") !== -1) {
+        return 'Untuk <strong>' + guide.name + '</strong> di kebun aktif Anda, estimasi masa tanam hingga panen adalah <strong>' + guide.harvestRange + '</strong> (rata-rata ' + guide.harvestDays + ' hari setelah semai), dengan penyinaran matahari 6–8 jam/hari dan pemupukan teratur.';
     }
-    if (q.includes('panen')) {
-        const harvestTask = guide.tasks.find(t => t.phase === 'Panen');
-        return `Untuk <strong>${guide.name}</strong>, estimasi panen berada di rentang <strong>${guide.harvestRange}</strong> setelah tanam. ${harvestTask ? harvestTask.detail : ''}`;
+
+    // 3. Cek pertanyaan terkait penyiraman, cuaca, hujan, atau panas
+    if (qLower.indexOf("hujan") !== -1 || qLower.indexOf("cuaca") !== -1 || qLower.indexOf("siram") !== -1 || qLower.indexOf("panas") !== -1) {
+        return 'Untuk tanaman <strong>' + guide.name + '</strong> Anda di <strong>' + plan.locationName + '</strong> (prakiraan hari ini: <strong>' + todayWeather + '</strong>), sesuaikan penyiraman dengan kelembapan tanah: jika curah hujan tinggi, tunda penyiraman manual dan pastikan lubang drainase pot lancar; jika cuaca terik, siram pada pagi hari sebelum pukul 08.00.';
     }
-    if (q.includes('hama') || q.includes('kutu') || q.includes('daun')) {
-        return `Periksa bagian balik daun ${guide.name} setiap 3–4 hari. Jika terlihat kutu putih atau daun keriting, pangkas daun yang parah dan semprotkan larutan pestisida nabati (air rendaman bawang putih + sedikit sabun cuci piring cair) pada sore hari.`;
+
+    // 4. Cek pertanyaan terkait pupuk / nutrisi
+    if (qLower.indexOf("pupuk") !== -1 || qLower.indexOf("nutrisi") !== -1) {
+        return 'Gunakan pupuk kaya Nitrogen (seperti kompos matang atau POC daun) pada fase awal pertumbuhan daun, lalu beralih ke pupuk tinggi Kalium dan Fosfat saat tanaman memasuki fase pembungaan hingga panen agar bunga tidak rontok dan buah tumbuh optimal.';
     }
-    return `Untuk perawatan <strong>${guide.name}</strong> di ${plan.locationName}: jaga penyiraman di pagi hari, pastikan pot mendapat sinar matahari cukup, dan sesuaikan jadwal pemupukan dengan kondisi cuaca 5 hari di atas. Anda bisa mengeklik tombol <strong>"Tanya AI"</strong> pada tiap item jadwal untuk penjelasan langkah spesifik.`;
+
+    // 5. Cek pertanyaan terkait hama / penyakit tanaman
+    if (qLower.indexOf("hama") !== -1 || qLower.indexOf("kutu") !== -1 || qLower.indexOf("jamur") !== -1 || qLower.indexOf("daun kuning") !== -1 || qLower.indexOf("ulat") !== -1) {
+        return 'Untuk mengatasi serangan hama atau jamur pada tanaman: pangkas daun yang terinfeksi parah, perbaiki sirkulasi udara dan jarak antar pot, kurangi penyiraman pada daun di sore hari, serta semprotkan pestisida nabati (larutan ekstrak bawang putih atau minyak neem) secara berkala.';
+    }
+
+    // 6. Cari jawaban otomatis di Wikipedia Bahasa Indonesia (gratis & tanpa API Key)
+    const wikiAnswer = await fetchWikipediaSummaryID(question);
+    if (wikiAnswer) {
+        return wikiAnswer;
+    }
+
+    // 7. Jawaban panduan umum jika topik tidak ditemukan di ensiklopedia
+    return 'Untuk topik <strong>"' + question + '"</strong>: jika berkaitan dengan budidaya tanaman, pastikan menggunakan media tanam gembur berdrainase baik, pencahayaan matahari cukup (6–8 jam/hari), serta penyiraman dan pemupukan bertahap sesuai fase tumbuh. Untuk pertanyaan umum yang lebih kompleks, Anda juga dapat menempelkan Gemini API Key gratis pada tombol <strong>API Key</strong> di atas.';
 }
 
 async function submitAIQuestion(question) {
     if (!question.trim()) return;
-    appendChatBubble('Anda', question, true);
+    appendChatBubble("Anda", question, true);
 
-    const apiKey = document.getElementById('gemini-api-key').value.trim();
+    const apiKeyInput = document.getElementById("gemini-api-key");
+    const apiKey = apiKeyInput ? apiKeyInput.value.trim() : "";
     const plan = getActivePlan();
     const guide = CROP_GUIDES[plan.cropKey];
     const days = getEffective5DayForecast();
+    const weatherToday = days[0] ? (days[0].label + " " + days[0].maxTemp + "°C") : "Cerah";
 
-    if (!apiKey) {
-        const answer = buildVerifiedLocalAnswer(question);
-        appendChatBubble('Asisten KebunCuaca', answer, false);
-        return;
+    const loadingBubble = appendChatBubble("Asisten KebunCuaca", "Sedang berpikir...", false);
+
+    const systemInstruction =
+        "Kamu adalah asisten AI cerdas, ramah, dan natural di dalam aplikasi KebunCuaca. " +
+        "Jawab SETIAP pertanyaan pengguna secara langsung, akurat, singkat (2-4 kalimat), dan jelas dalam Bahasa Indonesia—baik pertanyaan pertanian/berkebun maupun pertanyaan umum apa pun di luar pertanian. " +
+        "ATURAN PENTING: Hanya kaitkan jawaban dengan kebun aktif pengguna (" + guide.name + " di " + plan.locationName + ", cuaca hari ini " + weatherToday + ") APABILA pertanyaan pengguna memang berkaitan dengan tanaman, berkebun, atau cuaca. Jika pertanyaan di luar topik pertanian/cuaca, jawab langsung sesuai topik pertanyaannya tanpa membawa-bawa tanaman kebun.";
+
+    chatMessagesHistory.push({ role: "user", content: question });
+    if (chatMessagesHistory.length > 8) {
+        chatMessagesHistory = chatMessagesHistory.slice(-8);
     }
 
-    const loadingBubble = appendChatBubble('Asisten KebunCuaca', 'Menyusun penjelasan budidaya...', false);
+    // JALUR 1: Google Gemini API (jika API Key diisi)
+    if (apiKey) {
+        let lastGeminiError = "";
+        let availableModels = ["gemini-2.5-flash", "gemini-2.5-flash-lite", "gemini-2.5-pro"];
 
+        try {
+            const listRes = await fetchWithTimeout(
+                "https://generativelanguage.googleapis.com/v1beta/models?key=" + encodeURIComponent(apiKey),
+                {},
+                5000
+            );
+            const listData = await listRes.json();
+            if (listRes.ok && listData && Array.isArray(listData.models)) {
+                const validFlash = listData.models
+                    .filter(function (m) {
+                        return m.supportedGenerationMethods &&
+                            m.supportedGenerationMethods.indexOf("generateContent") !== -1 &&
+                            m.name.indexOf("gemini") !== -1 &&
+                            m.name.indexOf("embedding") === -1;
+                    })
+                    .map(function (m) { return m.name.replace("models/", ""); });
+
+                if (validFlash.length > 0) {
+                    validFlash.sort(function (a, b) {
+                        const aFlash = a.indexOf("flash") !== -1 ? 0 : 1;
+                        const bFlash = b.indexOf("flash") !== -1 ? 0 : 1;
+                        return aFlash - bFlash;
+                    });
+                    availableModels = validFlash;
+                }
+            } else if (listData && listData.error && listData.error.message) {
+                lastGeminiError = listData.error.message;
+            }
+        } catch (e) {
+            lastGeminiError = e.name === "AbortError" ? "Timeout" : e.message;
+        }
+
+        if (!lastGeminiError || lastGeminiError.toLowerCase().indexOf("api key") === -1) {
+            for (let m = 0; m < availableModels.length; m++) {
+                try {
+                    const modelName = availableModels[m];
+                    const url = "https://generativelanguage.googleapis.com/v1beta/models/" + modelName + ":generateContent?key=" + encodeURIComponent(apiKey);
+                    const res = await fetchWithTimeout(url, {
+                        method: "POST",
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify({
+                            contents: [{ parts: [{ text: systemInstruction + "\n\nPertanyaan pengguna: " + question }] }]
+                        })
+                    }, 8000);
+
+                    const data = await res.json();
+
+                    if (res.ok) {
+                        const text = data && data.candidates && data.candidates[0] && data.candidates[0].content && data.candidates[0].content.parts && data.candidates[0].content.parts[0] && data.candidates[0].content.parts[0].text;
+                        if (text) {
+                            chatMessagesHistory.push({ role: "assistant", content: text });
+                            loadingBubble.innerHTML = '<span class="font-bold text-forest block mb-1">Asisten KebunCuaca (Gemini)</span><div>' + text.replace(/\r?\n/g, "<br>") + '</div>';
+                            return;
+                        }
+                    } else {
+                        lastGeminiError = (data && data.error && data.error.message) ? data.error.message : ("HTTP " + res.status);
+                        if (lastGeminiError.toLowerCase().indexOf("api key") !== -1) break;
+                    }
+                } catch (_) {}
+            }
+        }
+    }
+
+    // JALUR 2: AI Publik Gratis Tanpa Key (timeout cepat 4.5 detik)
     try {
-        const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`;
-        const prompt = `Kamu adalah asisten pendamping berkebun rumahan untuk pemula bernama KebunCuaca.
-Konteks kebun pengguna:
-- Tanaman: ${guide.name} (estimasi panen ${guide.harvestRange})
-- Lokasi: ${plan.locationName}
-- Prakiraan cuaca 2 hari ke depan: ${days[0].label} (${days[0].maxTemp}°C, hujan ${days[0].rainProb}%), Besok ${days[1].label} (${days[1].maxTemp}°C, hujan ${days[1].rainProb}%)
+        const promptEncoded = encodeURIComponent(systemInstruction + "\n\nPertanyaan: " + question);
+        const resFree = await fetchWithTimeout(
+            "https://text.pollinations.ai/" + promptEncoded + "?model=openai&seed=" + Date.now(),
+            {},
+            4500
+        );
+        if (resFree.ok) {
+            const replyFree = await resFree.text();
+            if (replyFree && replyFree.trim() && replyFree.toLowerCase().indexOf("error") === -1) {
+                const cleanReply = replyFree.trim();
+                chatMessagesHistory.push({ role: "assistant", content: cleanReply });
+                loadingBubble.innerHTML = '<span class="font-bold text-forest block mb-1">Asisten KebunCuaca</span><div>' + cleanReply.replace(/\r?\n/g, "<br>") + '</div>';
+                return;
+            }
+        }
+    } catch (_) {}
 
-Pertanyaan pengguna: "${question}"
-
-Jawab dalam Bahasa Indonesia yang ramah, praktis untuk tanaman di pot/pekarangan, maksimal 3-4 kalimat singkat tanpa jargon rumit.`;
-
-        const res = await fetch(url, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }] })
-        });
-
-        if (!res.ok) throw new Error('API Error');
-        const data = await res.json();
-        const text = data?.candidates?.[0]?.content?.parts?.[0]?.text || buildVerifiedLocalAnswer(question);
-        loadingBubble.innerHTML = `<span class="font-bold text-forest block mb-1">Asisten KebunCuaca (Gemini)</span>${text.replace(/\n/g, '<br>')}`;
-    } catch (_) {
-        loadingBubble.innerHTML = `<span class="font-bold text-forest block mb-1">Asisten KebunCuaca</span>${buildVerifiedLocalAnswer(question)}`;
-    }
+    // JALUR 3: Mesin Penjawab Lokal + Wikipedia Bahasa Indonesia (selalu aktif & bebas kuota)
+    const fallbackReply = await buildSmartLocalAnswer(question);
+    chatMessagesHistory.push({ role: "assistant", content: fallbackReply });
+    loadingBubble.innerHTML = '<span class="font-bold text-forest block mb-1">Asisten KebunCuaca</span><div>' + fallbackReply + '</div>';
 }
 
-// 6. EVENT LISTENERS FORM & UI
+// 7. EVENT LISTENERS FORM & UI
 function renderAll() {
     renderPlanSwitcher();
     renderCalendarSection();
     renderQuickAIChips();
 }
 
-document.getElementById('start-date').value = todayISO();
+document.addEventListener("DOMContentLoaded", function () {
+    const startDateEl = document.getElementById("start-date");
+    if (startDateEl) startDateEl.value = todayISO();
 
-document.getElementById('location-select').addEventListener('change', (e) => {
-    const coordsBox = document.getElementById('custom-coords');
-    if (e.target.value.startsWith('custom')) {
-        coordsBox.classList.remove('hidden');
-        coordsBox.classList.add('grid');
-    } else {
-        coordsBox.classList.add('hidden');
-        coordsBox.classList.remove('grid');
-    }
-});
-
-document.querySelectorAll('.crop-choice-btn').forEach(btn => {
-    btn.addEventListener('click', () => {
-        document.querySelectorAll('.crop-choice-btn').forEach(b => {
-            b.className = 'crop-choice-btn p-2.5 rounded-2xl border border-black/15 bg-white text-ink hover:border-forest text-left transition-all';
+    const apiKeyInput = document.getElementById("gemini-api-key");
+    if (apiKeyInput) {
+        const savedApiKey = localStorage.getItem(APIKEY_STORAGE_KEY);
+        if (savedApiKey) apiKeyInput.value = savedApiKey;
+        apiKeyInput.addEventListener("input", function (e) {
+            localStorage.setItem(APIKEY_STORAGE_KEY, e.target.value.trim());
         });
-        btn.className = 'crop-choice-btn p-2.5 rounded-2xl border-2 border-forest bg-forest text-white text-left transition-all';
-        selectedCropKey = btn.dataset.crop;
-    });
-});
-
-document.getElementById('plan-form').addEventListener('submit', (e) => {
-    e.preventDefault();
-    const label = document.getElementById('plan-label').value;
-    const locVal = document.getElementById('location-select').value;
-    let locationName = 'Jimbaran, Bali';
-    let lat = -8.7907;
-    let lon = 115.1768;
-
-    if (locVal.startsWith('custom')) {
-        lat = parseFloat(document.getElementById('custom-lat').value) || -8.7907;
-        lon = parseFloat(document.getElementById('custom-lon').value) || 115.1768;
-        locationName = `Koordinat (${lat.toFixed(2)}, ${lon.toFixed(2)})`;
-    } else {
-        const [coords, name] = locVal.split('|');
-        [lat, lon] = coords.split(',').map(Number);
-        locationName = name;
     }
 
-    const startDate = document.getElementById('start-date').value || todayISO();
-    const newPlan = createPlanObject(label, locationName, lat, lon, selectedCropKey, startDate);
+    const locSelect = document.getElementById("location-select");
+    if (locSelect) {
+        locSelect.addEventListener("change", function (e) {
+            const coordsBox = document.getElementById("custom-coords");
+            if (!coordsBox) return;
+            if (e.target.value.startsWith("custom")) {
+                coordsBox.classList.remove("hidden");
+                coordsBox.classList.add("grid");
+            } else {
+                coordsBox.classList.add("hidden");
+                coordsBox.classList.remove("grid");
+            }
+        });
+    }
 
-    plans.unshift(newPlan);
-    activePlanId = newPlan.id;
-    savePlans();
+    document.querySelectorAll(".crop-choice-btn").forEach(function (btn) {
+        btn.addEventListener("click", function () {
+            document.querySelectorAll(".crop-choice-btn").forEach(function (b) {
+                b.className = "crop-choice-btn p-2.5 rounded-2xl border border-black/15 bg-white text-ink hover:border-forest text-left transition-all";
+            });
+            btn.className = "crop-choice-btn p-2.5 rounded-2xl border-2 border-forest bg-forest text-white text-left transition-all";
+            selectedCropKey = btn.dataset.crop;
+        });
+    });
 
-    document.getElementById('plan-label').value = '';
+    const planForm = document.getElementById("plan-form");
+    if (planForm) {
+        planForm.addEventListener("submit", function (e) {
+            e.preventDefault();
+            const label = document.getElementById("plan-label").value;
+            const locVal = document.getElementById("location-select").value;
+            let locationName = "Jimbaran, Bali";
+            let lat = -8.7907;
+            let lon = 115.1768;
+
+            if (locVal.startsWith("custom")) {
+                lat = parseFloat(document.getElementById("custom-lat").value) || -8.7907;
+                lon = parseFloat(document.getElementById("custom-lon").value) || 115.1768;
+                locationName = "Koordinat (" + lat.toFixed(2) + ", " + lon.toFixed(2) + ")";
+            } else {
+                const parts = locVal.split("|");
+                const coords = parts[0].split(",").map(Number);
+                lat = coords[0];
+                lon = coords[1];
+                locationName = parts[1];
+            }
+
+            const startDate = document.getElementById("start-date").value || todayISO();
+            const newPlan = createPlanObject(label, locationName, lat, lon, selectedCropKey, startDate);
+
+            plans.unshift(newPlan);
+            activePlanId = newPlan.id;
+            savePlans();
+
+            document.getElementById("plan-label").value = "";
+            renderAll();
+            loadWeatherForActivePlan();
+            const kalEl = document.getElementById("kalender-kebunku");
+            if (kalEl) kalEl.scrollIntoView({ behavior: "smooth" });
+        });
+    }
+
+    const delBtn = document.getElementById("btn-delete-plan");
+    if (delBtn) {
+        delBtn.addEventListener("click", function () {
+            if (plans.length <= 1) {
+                alert("Minimal harus terdapat 1 rencana kebun aktif. Buat rencana baru terlebih dahulu jika ingin menghapus rencana ini.");
+                return;
+            }
+            plans = plans.filter(function (p) { return p.id !== activePlanId; });
+            activePlanId = plans[0].id;
+            savePlans();
+            renderAll();
+            loadWeatherForActivePlan();
+        });
+    }
+
+    document.querySelectorAll(".task-filter-btn").forEach(function (btn) {
+        btn.addEventListener("click", function () {
+            document.querySelectorAll(".task-filter-btn").forEach(function (b) {
+                b.className = "task-filter-btn px-2.5 py-1 rounded-lg text-xs font-semibold text-muted hover:bg-creamDark";
+            });
+            btn.className = "task-filter-btn px-2.5 py-1 rounded-lg text-xs font-semibold bg-forest text-white";
+            taskFilter = btn.dataset.filter;
+            renderCalendarSection();
+        });
+    });
+
+    document.querySelectorAll(".weather-sim-btn").forEach(function (btn) {
+        btn.addEventListener("click", function () {
+            document.querySelectorAll(".weather-sim-btn").forEach(function (b) {
+                b.className = "weather-sim-btn px-2.5 py-1 rounded-lg text-[11px] font-semibold text-ink hover:bg-white/60 transition-all";
+            });
+            btn.className = "weather-sim-btn px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-forest text-white transition-all";
+            weatherSimMode = btn.dataset.sim;
+            renderWeatherSection();
+        });
+    });
+
+    const toggleKeyBtn = document.getElementById("btn-toggle-apikey");
+    if (toggleKeyBtn) {
+        toggleKeyBtn.addEventListener("click", function () {
+            const keyBox = document.getElementById("ai-key-box");
+            if (keyBox) keyBox.classList.toggle("hidden");
+        });
+    }
+
+    const aiForm = document.getElementById("ai-chat-form");
+    if (aiForm) {
+        aiForm.addEventListener("submit", function (e) {
+            e.preventDefault();
+            const input = document.getElementById("ai-question-input");
+            if (!input) return;
+            const q = input.value.trim();
+            if (!q) return;
+            input.value = "";
+            submitAIQuestion(q);
+        });
+    }
+
+    // INISIALISASI AWAL
+    loadPlans();
     renderAll();
     loadWeatherForActivePlan();
-    document.getElementById('kalender-kebunku').scrollIntoView({ behavior: 'smooth' });
+    if (window.lucide) window.lucide.createIcons();
 });
-
-document.getElementById('btn-delete-plan').addEventListener('click', () => {
-    if (plans.length <= 1) {
-        alert('Minimal harus terdapat 1 rencana kebun aktif. Buat rencana baru terlebih dahulu jika ingin menghapus rencana ini.');
-        return;
-    }
-    plans = plans.filter(p => p.id !== activePlanId);
-    activePlanId = plans[0].id;
-    savePlans();
-    renderAll();
-    loadWeatherForActivePlan();
-});
-
-document.querySelectorAll('.task-filter-btn').forEach(btn => {
-    btn.addEventListener('click', () => {
-        document.querySelectorAll('.task-filter-btn').forEach(b => {
-            b.className = 'task-filter-btn px-2.5 py-1 rounded-lg text-xs font-semibold text-muted hover:bg-creamDark';
-        });
-        btn.className = 'task-filter-btn px-2.5 py-1 rounded-lg text-xs font-semibold bg-forest text-white';
-        taskFilter = btn.dataset.filter;
-        renderCalendarSection();
-    });
-});
-
-document.querySelectorAll('.weather-sim-btn').forEach(btn => {
-    btn.addEventListener('click', () => {
-        document.querySelectorAll('.weather-sim-btn').forEach(b => {
-            b.className = 'weather-sim-btn px-2.5 py-1 rounded-lg text-[11px] font-semibold text-ink hover:bg-white/60 transition-all';
-        });
-        btn.className = 'weather-sim-btn px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-forest text-white transition-all';
-        weatherSimMode = btn.dataset.sim;
-        renderWeatherSection();
-    });
-});
-
-document.getElementById('btn-toggle-apikey').addEventListener('click', () => {
-    document.getElementById('ai-key-box').classList.toggle('hidden');
-});
-
-document.getElementById('ai-chat-form').addEventListener('submit', (e) => {
-    e.preventDefault();
-    const input = document.getElementById('ai-question-input');
-    const q = input.value.trim();
-    if (!q) return;
-    input.value = '';
-    submitAIQuestion(q);
-});
-
-// INISIALISASI AWAL
-loadPlans();
-renderAll();
-loadWeatherForActivePlan();
