@@ -19,7 +19,7 @@
     <!-- Lucide Icons -->
     <script src="https://unpkg.com/lucide@latest"></script>
 
-    <!-- Custom CSS -->
+    <!-- Custom CSS Terpisah -->
     <link rel="stylesheet" href="style.css">
 
     <script>
@@ -31,7 +31,9 @@
                         creamDark: '#ECEAE0',
                         forest: '#2D4739',
                         forestDark: '#1E3227',
+                        sageLight: '#E3ECE6',
                         limeAccent: '#C5D86D',
+                        limeSoft: '#DCE8A6',
                         limeHover: '#B5C95A',
                         ink: '#18221D',
                         muted: '#5A6860'
@@ -46,10 +48,10 @@
     </script>
 </head>
 
-<body class="antialiased selection:bg-limeAccent selection:text-forest">
+<body class="bg-cream text-ink antialiased selection:bg-limeAccent selection:text-forest">
 
     <!-- =========================================================
-         1. FLOATING PILL NAVBAR
+    1. FLOATING PILL NAVBAR
     ========================================================== -->
     <header id="beranda" class="absolute top-5 left-0 right-0 z-50 px-4">
         <nav
@@ -77,16 +79,10 @@
     </header>
 
     <!-- =========================================================
-         2. HERO SECTION
+    2. HERO SECTION
     ========================================================== -->
-    <section class="hero-bg min-h-[82vh] flex flex-col justify-between pt-28 pb-10 px-4">
+    <section class="hero-bg min-h-screen flex flex-col justify-between pt-28 pb-12 px-4">
         <div class="max-w-4xl mx-auto text-center my-auto py-8">
-            <div
-                class="inline-flex items-center gap-2 bg-white/90 backdrop-blur-sm border border-black/5 px-4 py-1.5 rounded-full shadow-sm mb-5">
-                <span class="w-2 h-2 rounded-full bg-forest"></span>
-                <span class="text-xs font-semibold text-forest">Tanpa Login • Tersimpan Otomatis di Browser</span>
-            </div>
-
             <h1
                 class="font-display font-extrabold text-3xl sm:text-5xl md:text-[56px] text-ink tracking-tight leading-[1.1] mb-5">
                 Rencanakan Kebun Rumah<br class="hidden sm:inline" /> Selaras Cuaca Harian.
@@ -110,18 +106,10 @@
                 </a>
             </div>
         </div>
-
-        <div class="text-center">
-            <span
-                class="inline-flex items-center gap-1.5 bg-forest/90 text-cream text-[11px] font-medium px-3.5 py-1.5 rounded-full">
-                <i data-lucide="cloud-sun" class="w-3.5 h-3.5 text-limeAccent"></i>
-                <span>Prakiraan Cuaca Open-Meteo • 3 Tanaman Fokus Pemula</span>
-            </span>
-        </div>
     </section>
 
     <!-- =========================================================
-         3. WORKSPACE UTAMA: RENCANA TANAM, CUACA & KALENDER KEBUNKU
+    3. WORKSPACE UTAMA: RENCANA TANAM, CUACA & KALENDER KEBUNKU
     ========================================================== -->
     <section id="rencana-tanam" class="py-16 sm:py-20 px-4 sm:px-8 bg-forest text-cream">
         <div class="max-w-6xl mx-auto space-y-8">
@@ -255,7 +243,7 @@
                                     Open-Meteo Live
                                 </span>
                             </div>
-                            <p id="weather-location-subtitle" class="text-xs text-muted mt-0.5">Lokasi: Jimbaran, Bali
+                            <p id="weather-location-label" class="text-xs text-muted mt-0.5">Lokasi kebun: Jimbaran, Bali
                             </p>
                         </div>
 
@@ -301,7 +289,7 @@
                     </div>
 
                     <!-- Grid 5 Hari Prakiraan Cuaca -->
-                    <div id="forecast-5day-grid" class="grid grid-cols-2 sm:grid-cols-5 gap-2.5">
+                    <div id="weather-cards" class="grid grid-cols-2 sm:grid-cols-5 gap-2.5">
                         <!-- Diisi otomatis via JS -->
                     </div>
                 </div>
@@ -365,7 +353,7 @@
                     </div>
 
                     <!-- Daftar Kegiatan Budidaya -->
-                    <div id="schedule-list" class="space-y-3 max-h-[540px] overflow-y-auto pr-1">
+                    <div id="schedule-list" class="schedule-scroll space-y-3 max-h-[540px] overflow-y-auto pr-1">
                         <!-- Diisi otomatis via JS -->
                     </div>
                 </div>
@@ -405,14 +393,14 @@
                         </div>
 
                         <!-- Pertanyaan Cepat Kontekstual -->
-                        <div class="flex flex-wrap gap-1.5 mt-3" id="quick-ai-chips">
+                        <div class="flex flex-wrap gap-1.5 mt-3" id="ai-quick-chips">
                             <!-- Diisi otomatis via JS -->
                         </div>
                     </div>
 
                     <!-- Riwayat Chat AI -->
                     <div id="ai-chat-history"
-                        class="bg-white border editorial-border rounded-2xl p-3.5 h-[300px] overflow-y-auto space-y-3 text-xs leading-relaxed">
+                        class="chat-scroll bg-white border editorial-border rounded-2xl p-3.5 h-[300px] overflow-y-auto space-y-3 text-xs leading-relaxed">
                         <div class="bg-creamDark/75 text-ink rounded-2xl rounded-tl-sm p-3">
                             <span class="font-bold text-forest block mb-1">Asisten KebunCuaca</span>
                             Halo! Saya siap membantu menjelaskan istilah atau langkah perawatan untuk tanaman Anda. Klik
@@ -437,7 +425,7 @@
     </section>
 
     <!-- =========================================================
-         4. PANDUAN RINGKAS CARA KERJA
+    4. PANDUAN RINGKAS CARA KERJA
     ========================================================== -->
     <section id="cara-kerja" class="py-16 px-4 sm:px-8">
         <div class="max-w-5xl mx-auto">
@@ -489,7 +477,7 @@
     </section>
 
     <!-- =========================================================
-         5. FOOTER
+    5. FOOTER
     ========================================================== -->
     <footer class="bg-forest text-cream py-8 px-4 sm:px-8">
         <div
@@ -505,7 +493,7 @@
         </div>
     </footer>
 
-    <!-- Custom JavaScript -->
+    <!-- Custom JavaScript Terpisah -->
     <script src="script.js"></script>
 </body>
 
