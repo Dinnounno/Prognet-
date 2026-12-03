@@ -268,7 +268,6 @@ function renderCalendarSection() {
         });
     });
 
-    // Event listener Tanya AI per tugas
     listEl.querySelectorAll('.ask-task-ai-btn').forEach(btn => {
         btn.addEventListener('click', () => {
             const question = `Jelaskan langkah praktis dan hal yang perlu diperhatikan saat melakukan "${btn.dataset.askTask}" pada tanaman ${guide.name} di pot.`;
