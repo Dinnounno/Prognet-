@@ -24,11 +24,21 @@ h1, h2, h3, h4, .font-display {
 }
 
 /* Hero Section Background (Botanical Soft Gradient) */
+/* Hero Section Background dengan Fade Out ke Section Hijau */
 .hero-bg {
-    background:
-        radial-gradient(circle at 18% 22%, rgba(197, 216, 109, 0.38) 0%, transparent 48%),
-        radial-gradient(circle at 82% 28%, rgba(45, 71, 57, 0.14) 0%, transparent 52%),
-        linear-gradient(180deg, #EEF3E6 0%, #F6F5EE 100%);
+    background-image: 
+        linear-gradient(
+            180deg,
+            rgba(255, 255, 255, 0.72) 0%,
+            rgba(255, 255, 255, 0.35) 50%,
+            rgba(45, 71, 57, 0.0) 74%,
+            rgba(45, 71, 57, 0.75) 90%,
+            #2D4739 100%
+        ),
+        url('./foto.jpeg');
+    background-size: cover;
+    background-position: center bottom;
+    background-repeat: no-repeat;
 }
 
 /* Editorial Subtle Border */
@@ -66,4 +76,14 @@ input[type="date"]::-webkit-calendar-picker-indicator {
 
 input[type="date"]::-webkit-calendar-picker-indicator:hover {
     opacity: 1;
+}
+/* Transisi halus dari Hijau (#2D4739) ke Krem (#F6F5EE) dan kembali ke Hijau */
+.panduan-fade {
+    background: linear-gradient(
+        180deg,
+        #2D4739 0%,
+        #F6F5EE 11%,
+        #F6F5EE 89%,
+        #2D4739 100%
+    );
 }
