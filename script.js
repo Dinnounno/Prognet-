@@ -719,6 +719,39 @@ async function submitAIQuestion(question) {
     }
 
     if (apiKey) {
+        // JALUR KHUSUS OPENAI GPT (jika API Key diawali "sk-")
+        if (apiKey.startsWith("sk-")) {
+            try {
+                const resOai = await fetch("api.php?action=ask_openai", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({
+                        apiKey: apiKey,
+                        systemInstruction: systemInstruction,
+                        question: question
+                    })
+                });
+                const dataOai = await resOai.json();
+                const replyOai = dataOai && dataOai.choices && dataOai.choices[0] && dataOai.choices[0].message && dataOai.choices[0].message.content;
+
+                if (resOai.ok && replyOai) {
+                    chatMessagesHistory.push({ role: "assistant", content: replyOai });
+                    loadingBubble.innerHTML = '<span class="font-bold text-forest block mb-1">Asisten KebunCuaca (GPT)</span><div>' + replyOai.replace(/\r?\n/g, "<br>") + '</div>';
+                    return;
+                } else {
+                    const errMsg = (dataOai && dataOai.error && dataOai.error.message) ? dataOai.error.message : (dataOai.error || "Gagal memanggil OpenAI API");
+                    loadingBubble.innerHTML = '<span class="font-bold text-red-700 block mb-1">Error OpenAI API</span><div class="text-red-600">' + errMsg + '</div>';
+                    return;
+                }
+            } catch (e) {
+                loadingBubble.innerHTML = '<span class="font-bold text-red-700 block mb-1">Error Koneksi</span><div class="text-red-600">' + e.message + '</div>';
+                return;
+            }
+        }
+
+        // ... biarkan kode Google Gemini yang sudah ada tetap di bawah sini ...
+
+    if (apiKey) {
         let lastGeminiError = "";
         let availableModels = ["gemini-2.5-flash", "gemini-2.5-flash-lite", "gemini-2.5-pro"];
 

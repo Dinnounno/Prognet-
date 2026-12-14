@@ -161,3 +161,49 @@ if ($action === 'delete_plant' && $_SERVER['REQUEST_METHOD'] === 'POST') {
 
 http_response_code(404);
 echo json_encode(['error' => 'Endpoint tidak ditemukan.']);
+// 7. PROXY OPENAI GPT API (MENGHINDARI BLOKIR CORS BROWSER)
+if ($action === 'ask_openai' && $_SERVER['REQUEST_METHOD'] === 'POST') {
+    $apiKey = trim($input['apiKey'] ?? '');
+    $systemPrompt = $input['systemInstruction'] ?? 'Kamu adalah asisten AI yang ramah.';
+    $userQuestion = $input['question'] ?? '';
+
+    if (!$apiKey || !$userQuestion) {
+        http_response_code(400);
+        echo json_encode(['error' => 'API Key dan pertanyaan wajib diisi.']);
+        exit;
+    }
+
+    $ch = curl_init('https://api.openai.com/v1/chat/completions');
+    curl_setopt_array($ch, [
+        CURLOPT_RETURNTRANSFER => true,
+        CURLOPT_POST => true,
+        CURLOPT_TIMEOUT => 20,
+        CURLOPT_HTTPHEADER => [
+            'Content-Type: application/json',
+            'Authorization: Bearer ' . $apiKey
+        ],
+        CURLOPT_POSTFIELDS => json_encode([
+            'model' => 'gpt-4o-mini',
+            'messages' => [
+                ['role' => 'system', 'content' => $systemPrompt],
+                ['role' => 'user', 'content' => $userQuestion]
+            ],
+            'temperature' => 0.7
+        ])
+    ]);
+
+    $response = curl_exec($ch);
+    $httpCode = curl_getinfo($ch, CURLINFO_HTTP_CODE);
+    $curlErr = curl_error($ch);
+    curl_close($ch);
+
+    if ($curlErr) {
+        http_response_code(500);
+        echo json_encode(['error' => 'Koneksi cURL gagal: ' . $curlErr]);
+        exit;
+    }
+
+    http_response_code($httpCode ?: 200);
+    echo $response;
+    exit;
+}
