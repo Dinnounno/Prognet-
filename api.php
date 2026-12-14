@@ -1,0 +1,150 @@
+<?php
+header('Content-Type: application/json');
+
+$dbFile = __DIR__ . '/database.json';
+
+// Buat database.json otomatis jika belum ada
+if (!file_exists($dbFile)) {
+    file_put_contents($dbFile, json_encode(['users' => [], 'plants' => []], JSON_PRETTY_PRINT));
+}
+
+function readDB($file) {
+    return json_decode(file_get_contents($file), true);
+}
+
+function writeDB($file, $data) {
+    file_put_contents($file, json_encode($data, JSON_PRETTY_PRINT), LOCK_EX);
+}
+
+$action = $_GET['action'] ?? '';
+$input = json_decode(file_get_contents('php://input'), true) ?? [];
+
+// 1. DAFTAR AKUN (REGISTER)
+if ($action === 'register' && $_SERVER['REQUEST_METHOD'] === 'POST') {
+    $nama = trim($input['nama'] ?? '');
+    $email = strtolower(trim($input['email'] ?? ''));
+    $password = $input['password'] ?? '';
+
+    if (!$nama || !$email || !$password) {
+        http_response_code(400);
+        echo json_encode(['error' => 'Nama, email, dan password wajib diisi.']);
+        exit;
+    }
+
+    $db = readDB($dbFile);
+    foreach ($db['users'] as $u) {
+        if ($u['email'] === $email) {
+            http_response_code(400);
+            echo json_encode(['error' => 'Email sudah terdaftar.']);
+            exit;
+        }
+    }
+
+    $newUser = [
+        'id' => 'u_' . time(),
+        'nama' => $nama,
+        'email' => $email,
+        'password' => password_hash($password, PASSWORD_DEFAULT)
+    ];
+
+    $db['users'][] = $newUser;
+    writeDB($dbFile, $db);
+
+    echo json_encode([
+        'message' => 'Pendaftaran berhasil!',
+        'user' => ['id' => $newUser['id'], 'nama' => $newUser['nama'], 'email' => $newUser['email']]
+    ]);
+    exit;
+}
+
+// 2. MASUK AKUN (LOGIN)
+if ($action === 'login' && $_SERVER['REQUEST_METHOD'] === 'POST') {
+    $email = strtolower(trim($input['email'] ?? ''));
+    $password = $input['password'] ?? '';
+
+    $db = readDB($dbFile);
+    foreach ($db['users'] as $u) {
+        if ($u['email'] === $email && password_verify($password, $u['password'])) {
+            echo json_encode([
+                'message' => 'Login berhasil!',
+                'user' => ['id' => $u['id'], 'nama' => $u['nama'], 'email' => $u['email']]
+            ]);
+            exit;
+        }
+    }
+
+    http_response_code(401);
+    echo json_encode(['error' => 'Email atau password salah.']);
+    exit;
+}
+
+// 3. AMBIL DATA TANAMAN MILIK USER
+if ($action === 'get_plants' && $_SERVER['REQUEST_METHOD'] === 'GET') {
+    $userId = $_GET['userId'] ?? '';
+    $db = readDB($dbFile);
+    $userPlants = array_values(array_filter($db['plants'], fn($p) => $p['userId'] === $userId));
+    echo json_encode($userPlants);
+    exit;
+}
+
+// 4. SIMPAN TANAMAN BARU YANG SEDANG TUMBUH
+if ($action === 'add_plant' && $_SERVER['REQUEST_METHOD'] === 'POST') {
+    if (empty($input['userId']) || empty($input['plantName'])) {
+        http_response_code(400);
+        echo json_encode(['error' => 'Silakan login terlebih dahulu.']);
+        exit;
+    }
+
+    $db = readDB($dbFile);
+    $newPlant = [
+        'id' => 'p_' . time(),
+        'userId' => $input['userId'],
+        'plantName' => $input['plantName'],
+        'location' => $input['location'] ?? 'Kebun Rumah',
+        'startDate' => $input['startDate'] ?? date('Y-m-d'),
+        'status' => 'sedang_tumbuh',
+        'notes' => $input['notes'] ?? '',
+        'tasks' => $input['tasks'] ?? [],
+        'createdAt' => date('c')
+    ];
+
+    array_unshift($db['plants'], $newPlant);
+    writeDB($dbFile, $db);
+
+    echo json_encode($newPlant);
+    exit;
+}
+
+// 5. UPDATE PROGRES CENTANG TUGAS / CATATAN / STATUS
+if ($action === 'update_plant' && $_SERVER['REQUEST_METHOD'] === 'POST') {
+    $plantId = $input['id'] ?? '';
+    $db = readDB($dbFile);
+
+    foreach ($db['plants'] as &$plant) {
+        if ($plant['id'] === $plantId) {
+            if (isset($input['tasks'])) $plant['tasks'] = $input['tasks'];
+            if (isset($input['notes'])) $plant['notes'] = $input['notes'];
+            if (isset($input['status'])) $plant['status'] = $input['status'];
+            writeDB($dbFile, $db);
+            echo json_encode($plant);
+            exit;
+        }
+    }
+
+    http_response_code(404);
+    echo json_encode(['error' => 'Tanaman tidak ditemukan.']);
+    exit;
+}
+
+// 6. HAPUS DATA TANAMAN
+if ($action === 'delete_plant' && $_SERVER['REQUEST_METHOD'] === 'POST') {
+    $plantId = $input['id'] ?? '';
+    $db = readDB($dbFile);
+    $db['plants'] = array_values(array_filter($db['plants'], fn($p) => $p['id'] !== $plantId));
+    writeDB($dbFile, $db);
+    echo json_encode(['message' => 'Tanaman dihapus.']);
+    exit;
+}
+
+http_response_code(404);
+echo json_encode(['error' => 'Endpoint tidak ditemukan.']);

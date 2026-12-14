@@ -796,3 +796,120 @@ document.addEventListener("DOMContentLoaded", function () {
     loadWeatherForActivePlan();
     if (window.lucide) window.lucide.createIcons();
 });
+
+let isRegisterMode = false;
+let currentUser = JSON.parse(localStorage.getItem('kebuncuaca_user') || 'null');
+
+function openAuthModal() {
+    if (currentUser) {
+        if (confirm(`Keluar dari akun ${currentUser.nama} (${currentUser.email})?`)) {
+            currentUser = null;
+            localStorage.removeItem('kebuncuaca_user');
+            updateAuthUI();
+            if (typeof renderPlans === 'function') renderPlans([]);
+        }
+        return;
+    }
+    document.getElementById('authModal').classList.remove('hidden');
+    document.getElementById('authModal').classList.add('flex');
+}
+
+function closeAuthModal() {
+    document.getElementById('authModal').classList.add('hidden');
+    document.getElementById('authModal').classList.remove('flex');
+    document.getElementById('authErrorMsg').classList.add('hidden');
+}
+
+function toggleAuthMode() {
+    isRegisterMode = !isRegisterMode;
+    document.getElementById('authModalTitle').textContent = isRegisterMode ? 'Daftar Akun Baru' : 'Masuk ke KebunCuaca';
+    document.getElementById('namaFieldGroup').classList.toggle('hidden', !isRegisterMode);
+    document.getElementById('authSubmitBtn').textContent = isRegisterMode ? 'Daftar' : 'Masuk';
+    document.getElementById('authSwitchText').textContent = isRegisterMode ? 'Sudah punya akun?' : 'Belum punya akun?';
+    document.getElementById('authSwitchBtn').textContent = isRegisterMode ? 'Masuk di sini' : 'Daftar sekarang';
+}
+
+async function handleAuthSubmit(e) {
+    e.preventDefault();
+    const nama = document.getElementById('authNama').value.trim();
+    const email = document.getElementById('authEmail').value.trim();
+    const password = document.getElementById('authPassword').value;
+    const errEl = document.getElementById('authErrorMsg');
+
+    const action = isRegisterMode ? 'register' : 'login';
+    const payload = isRegisterMode ? { nama, email, password } : { email, password };
+
+    try {
+        const res = await fetch(`api.php?action=${action}`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+        });
+        const data = await res.json();
+
+        if (!res.ok) {
+            errEl.textContent = data.error || 'Terjadi kesalahan.';
+            errEl.classList.remove('hidden');
+            return;
+        }
+
+        currentUser = data.user;
+        localStorage.setItem('kebuncuaca_user', JSON.stringify(currentUser));
+        updateAuthUI();
+        closeAuthModal();
+        await loadPlantsFromPHP();
+    } catch (err) {
+        errEl.textContent = 'Gagal terhubung ke api.php. Pastikan dibuka lewat http://localhost.';
+        errEl.classList.remove('hidden');
+    }
+}
+
+function updateAuthUI() {
+    const btn = document.getElementById('authNavBtn');
+    if (!btn) return;
+    btn.textContent = currentUser ? `Halo, ${currentUser.nama} (Keluar)` : 'Masuk / Daftar';
+}
+
+// Ambil tanaman yang sedang tumbuh milik user dari database.json
+async function loadPlantsFromPHP() {
+    if (!currentUser) return;
+    const res = await fetch(`api.php?action=get_plants&userId=${encodeURIComponent(currentUser.id)}`);
+    const plants = await res.json();
+    if (typeof renderPlans === 'function') {
+        renderPlans(plants);
+    }
+}
+
+// Simpan tanaman baru ke database.json
+async function savePlantToPHP(plantObj) {
+    if (!currentUser) {
+        alert('Silakan login terlebih dahulu agar data tanaman tersimpan.');
+        openAuthModal();
+        return null;
+    }
+    const res = await fetch('api.php?action=add_plant', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+            userId: currentUser.id,
+            ...plantObj
+        })
+    });
+    const saved = await res.json();
+    await loadPlantsFromPHP();
+    return saved;
+}
+
+// Update progres tugas / catatan observasi tanaman ke database.json
+async function updatePlantInPHP(plantId, updatedFields) {
+    await fetch('api.php?action=update_plant', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ id: plantId, ...updatedFields })
+    });
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+    updateAuthUI();
+    if (currentUser) loadPlantsFromPHP();
+});

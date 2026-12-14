@@ -69,8 +69,11 @@
                 <a href="#kalender-kebunku" class="hover:text-forest transition-colors">Kalender Kebunku</a>
                 <a href="#asisten-ai" class="hover:text-forest transition-colors">Tanya AI</a>
                 <a href="#cara-kerja" class="hover:text-forest transition-colors">Panduan</a>
+                <button id="authNavBtn" onclick="openAuthModal()"
+    class="px-4 py-2 rounded-full border border-forest/20 text-sm font-medium text-forest hover:bg-forest/5 transition">
+    Masuk / Daftar
+</button>
             </div>
-
             <a href="#rencana-tanam"
                 class="bg-ink hover:bg-forest text-white text-xs font-semibold px-3.5 py-2 rounded-full transition-colors whitespace-nowrap">
                 + Buat Rencana
@@ -491,7 +494,47 @@
             </p>
         </div>
     </footer>
+<div id="authModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/50 backdrop-blur-sm p-4">
+    <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border border-forest/10">
+        <div class="flex items-center justify-between mb-4">
+            <h3 id="authModalTitle" class="text-xl font-bold text-forest">Masuk ke KebunCuaca</h3>
+            <button onclick="closeAuthModal()" class="text-gray-400 hover:text-gray-700 text-xl">&times;</button>
+        </div>
 
+        <form id="authForm" onsubmit="handleAuthSubmit(event)" class="space-y-4">
+            <div id="namaFieldGroup" class="hidden">
+                <label class="block text-xs font-semibold text-gray-600 mb-1">Nama Lengkap</label>
+                <input type="text" id="authNama" placeholder="Contoh: Sikha"
+                    class="w-full px-4 py-2.5 rounded-xl border border-gray-200 focus:outline-none focus:border-forest text-sm">
+            </div>
+            <div>
+                <label class="block text-xs font-semibold text-gray-600 mb-1">Email</label>
+                <input type="email" id="authEmail" required placeholder="nama@email.com"
+                    class="w-full px-4 py-2.5 rounded-xl border border-gray-200 focus:outline-none focus:border-forest text-sm">
+            </div>
+            <div>
+                <label class="block text-xs font-semibold text-gray-600 mb-1">Password</label>
+                <input type="password" id="authPassword" required placeholder="Minimal 6 karakter"
+                    class="w-full px-4 py-2.5 rounded-xl border border-gray-200 focus:outline-none focus:border-forest text-sm">
+            </div>
+
+            <p id="authErrorMsg" class="text-xs text-red-600 hidden"></p>
+
+            <button type="submit" id="authSubmitBtn"
+                class="w-full py-2.5 rounded-xl bg-forest text-white font-semibold text-sm hover:opacity-95 transition">
+                Masuk
+            </button>
+        </form>
+
+        <p class="mt-4 text-center text-xs text-gray-600">
+            <span id="authSwitchText">Belum punya akun?</span>
+            <button type="button" onclick="toggleAuthMode()" id="authSwitchBtn"
+                class="font-semibold text-forest underline ml-1">
+                Daftar sekarang
+            </button>
+        </p>
+    </div>
+</div>
     <!-- Custom JavaScript Terpisah -->
     <script src="script.js"></script>
 </body>
