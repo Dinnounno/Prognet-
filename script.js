@@ -114,7 +114,6 @@ function createPlanObject(label, locationName, lat, lon, cropKey, startDate) {
     };
 }
 
-// Normalisasi data dari database.json (api.php) agar sesuai struktur UI
 function normalizePlanFromServer(item) {
     let cropKey = item.cropKey || "cabai";
     if (!item.cropKey && item.plantName) {
@@ -149,7 +148,6 @@ function normalizePlanFromServer(item) {
 function loadPlansLocal() {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (raw === null) {
-        // Hanya isi 1 contoh awal saat web dibuka pertama kali dan user belum pernah menghapusnya
         const defaultPlan = createPlanObject("Cabai Rawit — Pot Teras Depan", "Jimbaran, Bali", -8.7907, 115.1768, "cabai", todayISO());
         plans = [defaultPlan];
         savePlansLocal();
@@ -298,7 +296,6 @@ function renderCalendarSection() {
     const delBtn = document.getElementById("btn-delete-plan");
     const listEl = document.getElementById("schedule-list");
 
-    // Tampilan saat semua rencana dihapus (0 rencana aktif)
     if (!plan) {
         document.getElementById("active-crop-emoji").textContent = "🌱";
         document.getElementById("active-plan-title").textContent = "Belum Ada Rencana Kebun Aktif";
@@ -516,7 +513,7 @@ function renderWeatherSection() {
     if (window.lucide) window.lucide.createIcons();
 }
 
-// 7. ASISTEN BUDIDAYA AI
+// 7. ASISTEN BUDIDAYA AI (OPENAI GPT, GEMINI, GROQ, OPENROUTER, DAN LOKAL)
 const AI_KNOWLEDGE = [
     {
         keys: ["mulsa", "penutup tanah"],
@@ -688,7 +685,7 @@ async function buildSmartLocalAnswer(question) {
         return wikiAnswer;
     }
 
-    return 'Untuk topik <strong>"' + question + '"</strong>: jika berkaitan dengan budidaya tanaman, pastikan menggunakan media tanam gembur berdrainase baik, pencahayaan matahari cukup (6–8 jam/hari), serta penyiraman dan pemupukan bertahap sesuai fase tumbuh. Untuk pertanyaan umum yang lebih kompleks, Anda juga dapat menempelkan Gemini API Key gratis pada tombol <strong>API Key</strong> di atas.';
+    return 'Untuk topik <strong>"' + question + '"</strong>: jika berkaitan dengan budidaya tanaman, pastikan menggunakan media tanam gembur berdrainase baik, pencahayaan matahari cukup (6–8 jam/hari), serta penyiraman dan pemupukan bertahap sesuai fase tumbuh.';
 }
 
 async function submitAIQuestion(question) {
@@ -696,7 +693,10 @@ async function submitAIQuestion(question) {
     appendChatBubble("Anda", question, true);
 
     const apiKeyInput = document.getElementById("gemini-api-key");
-    const apiKey = apiKeyInput ? apiKeyInput.value.trim() : "";
+    const rawKey = apiKeyInput ? apiKeyInput.value : "";
+    const cleanKey = rawKey.replace(/[^\x21-\x7E]/g, "");
+    const keyLower = cleanKey.toLowerCase();
+
     const plan = getActivePlan();
     const guide = plan ? (CROP_GUIDES[plan.cropKey] || CROP_GUIDES.cabai) : null;
     const days = getEffective5DayForecast();
@@ -718,46 +718,69 @@ async function submitAIQuestion(question) {
         chatMessagesHistory = chatMessagesHistory.slice(-8);
     }
 
-    if (apiKey) {
-        // JALUR KHUSUS OPENAI GPT (jika API Key diawali "sk-")
-        if (apiKey.startsWith("sk-")) {
-            try {
-                const resOai = await fetch("api.php?action=ask_openai", {
-                    method: "POST",
-                    headers: { "Content-Type": "application/json" },
-                    body: JSON.stringify({
-                        apiKey: apiKey,
-                        systemInstruction: systemInstruction,
-                        question: question
-                    })
-                });
-                const dataOai = await resOai.json();
-                const replyOai = dataOai && dataOai.choices && dataOai.choices[0] && dataOai.choices[0].message && dataOai.choices[0].message.content;
+    if (cleanKey) {
+        // JALUR A: OPENAI / OPENROUTER / GROQ (Format Chat Completions)
+        const isOpenRouter = keyLower.startsWith("sk-or-");
+        const isGroq = keyLower.startsWith("gsk_");
+        const isOpenAI = keyLower.startsWith("sk-") && !isOpenRouter;
 
-                if (resOai.ok && replyOai) {
-                    chatMessagesHistory.push({ role: "assistant", content: replyOai });
-                    loadingBubble.innerHTML = '<span class="font-bold text-forest block mb-1">Asisten KebunCuaca (GPT)</span><div>' + replyOai.replace(/\r?\n/g, "<br>") + '</div>';
+        if (isOpenAI || isOpenRouter || isGroq) {
+            let endpoint = "https://api.openai.com/v1/chat/completions";
+            let modelId = "gpt-4o-mini";
+            let providerLabel = "Asisten KebunCuaca (GPT)";
+
+            if (isOpenRouter) {
+                endpoint = "https://openrouter.ai/api/v1/chat/completions";
+                modelId = "openai/gpt-4o-mini";
+                providerLabel = "Asisten KebunCuaca (OpenRouter)";
+            } else if (isGroq) {
+                endpoint = "https://api.groq.com/openai/v1/chat/completions";
+                modelId = "llama-3.3-70b-versatile";
+                providerLabel = "Asisten KebunCuaca (Groq)";
+            }
+
+            try {
+                const res = await fetchWithTimeout(endpoint, {
+                    method: "POST",
+                    headers: {
+                        "Content-Type": "application/json",
+                        "Authorization": "Bearer " + cleanKey
+                    },
+                    body: JSON.stringify({
+                        model: modelId,
+                        messages: [
+                            { role: "system", content: systemInstruction },
+                            { role: "user", content: question }
+                        ],
+                        temperature: 0.7
+                    })
+                }, 15000);
+
+                const data = await res.json();
+                const replyText = data && data.choices && data.choices[0] && data.choices[0].message && data.choices[0].message.content;
+
+                if (res.ok && replyText) {
+                    chatMessagesHistory.push({ role: "assistant", content: replyText });
+                    loadingBubble.innerHTML = '<span class="font-bold text-forest block mb-1">' + providerLabel + '</span><div>' + replyText.replace(/\r?\n/g, "<br>") + '</div>';
                     return;
                 } else {
-                    const errMsg = (dataOai && dataOai.error && dataOai.error.message) ? dataOai.error.message : (dataOai.error || "Gagal memanggil OpenAI API");
-                    loadingBubble.innerHTML = '<span class="font-bold text-red-700 block mb-1">Error OpenAI API</span><div class="text-red-600">' + errMsg + '</div>';
+                    const errDetail = (data && data.error && data.error.message) ? data.error.message : ("HTTP " + res.status);
+                    loadingBubble.innerHTML = '<span class="font-bold text-red-700 block mb-1">Gagal Memanggil ' + providerLabel + '</span><div class="text-red-600">' + errDetail + '</div>';
                     return;
                 }
-            } catch (e) {
-                loadingBubble.innerHTML = '<span class="font-bold text-red-700 block mb-1">Error Koneksi</span><div class="text-red-600">' + e.message + '</div>';
+            } catch (err) {
+                loadingBubble.innerHTML = '<span class="font-bold text-red-700 block mb-1">Koneksi Gagal (' + providerLabel + ')</span><div class="text-red-600">' + err.message + '</div>';
                 return;
             }
         }
 
-        // ... biarkan kode Google Gemini yang sudah ada tetap di bawah sini ...
-
-    if (apiKey) {
+        // JALUR B: GOOGLE GEMINI API (jika API Key diawali "AIza")
         let lastGeminiError = "";
         let availableModels = ["gemini-2.5-flash", "gemini-2.5-flash-lite", "gemini-2.5-pro"];
 
         try {
             const listRes = await fetchWithTimeout(
-                "https://generativelanguage.googleapis.com/v1beta/models?key=" + encodeURIComponent(apiKey),
+                "https://generativelanguage.googleapis.com/v1beta/models?key=" + encodeURIComponent(cleanKey),
                 {},
                 5000
             );
@@ -791,7 +814,7 @@ async function submitAIQuestion(question) {
             for (let m = 0; m < availableModels.length; m++) {
                 try {
                     const modelName = availableModels[m];
-                    const url = "https://generativelanguage.googleapis.com/v1beta/models/" + modelName + ":generateContent?key=" + encodeURIComponent(apiKey);
+                    const url = "https://generativelanguage.googleapis.com/v1beta/models/" + modelName + ":generateContent?key=" + encodeURIComponent(cleanKey);
                     const res = await fetchWithTimeout(url, {
                         method: "POST",
                         headers: { "Content-Type": "application/json" },
@@ -816,8 +839,14 @@ async function submitAIQuestion(question) {
                 } catch (_) {}
             }
         }
+
+        if (lastGeminiError) {
+            loadingBubble.innerHTML = '<span class="font-bold text-red-700 block mb-1">Gagal Memanggil Gemini API</span><div class="text-red-600">' + lastGeminiError + '</div>';
+            return;
+        }
     }
 
+    // JALUR C: AI PUBLIK GRATIS TANPA KEY (jika kolom API Key dikosongkan)
     try {
         const promptEncoded = encodeURIComponent(systemInstruction + "\n\nPertanyaan: " + question);
         const resFree = await fetchWithTimeout(
@@ -836,6 +865,7 @@ async function submitAIQuestion(question) {
         }
     } catch (_) {}
 
+    // JALUR D: PANDUAN BUDIDAYA LOKAL + WIKIPEDIA
     const fallbackReply = await buildSmartLocalAnswer(question);
     chatMessagesHistory.push({ role: "assistant", content: fallbackReply });
     loadingBubble.innerHTML = '<span class="font-bold text-forest block mb-1">Asisten KebunCuaca</span><div>' + fallbackReply + '</div>';
@@ -937,7 +967,7 @@ document.addEventListener("DOMContentLoaded", function () {
         const savedApiKey = localStorage.getItem(APIKEY_STORAGE_KEY);
         if (savedApiKey) apiKeyInput.value = savedApiKey;
         apiKeyInput.addEventListener("input", function (e) {
-            localStorage.setItem(APIKEY_STORAGE_KEY, e.target.value.trim());
+            localStorage.setItem(APIKEY_STORAGE_KEY, e.target.value.replace(/[^\x21-\x7E]/g, ""));
         });
     }
 
@@ -999,7 +1029,6 @@ document.addEventListener("DOMContentLoaded", function () {
         });
     }
 
-    // HAPUS RENCANA (BISA DIHAPUS SAMPAI KOSONG 0 RENCANA)
     const delBtn = document.getElementById("btn-delete-plan");
     if (delBtn) {
         delBtn.addEventListener("click", async function () {
@@ -1073,4 +1102,4 @@ document.addEventListener("DOMContentLoaded", function () {
     }
 
     if (window.lucide) window.lucide.createIcons();
-})
+});

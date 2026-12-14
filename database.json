@@ -1,4 +1,11 @@
 {
-    "users": [],
+    "users": [
+        {
+            "id": "u_1797241969",
+            "nama": "Carene",
+            "email": "careneozora@gmail.com",
+            "password": "$2y$10$wNjrWxOxlX3xrzpwmrZ8SelQUnHwmLmT1Yy90Fg.WBqHlTJT21zx."
+        }
+    ],
     "plants": []
 }

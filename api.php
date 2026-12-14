@@ -161,6 +161,7 @@ if ($action === 'delete_plant' && $_SERVER['REQUEST_METHOD'] === 'POST') {
 
 http_response_code(404);
 echo json_encode(['error' => 'Endpoint tidak ditemukan.']);
+
 // 7. PROXY OPENAI GPT API (MENGHINDARI BLOKIR CORS BROWSER)
 if ($action === 'ask_openai' && $_SERVER['REQUEST_METHOD'] === 'POST') {
     $apiKey = trim($input['apiKey'] ?? '');
