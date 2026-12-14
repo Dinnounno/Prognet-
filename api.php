@@ -3,13 +3,17 @@ header('Content-Type: application/json');
 
 $dbFile = __DIR__ . '/database.json';
 
-// Buat database.json otomatis jika belum ada
-if (!file_exists($dbFile)) {
-    file_put_contents($dbFile, json_encode(['users' => [], 'plants' => []], JSON_PRETTY_PRINT));
-}
-
 function readDB($file) {
-    return json_decode(file_get_contents($file), true);
+    if (!file_exists($file)) {
+        $init = ['users' => [], 'plants' => []];
+        file_put_contents($file, json_encode($init, JSON_PRETTY_PRINT));
+        return $init;
+    }
+    $data = json_decode(file_get_contents($file), true);
+    if (!is_array($data)) $data = [];
+    if (!isset($data['users']) || !is_array($data['users'])) $data['users'] = [];
+    if (!isset($data['plants']) || !is_array($data['plants'])) $data['plants'] = [];
+    return $data;
 }
 
 function writeDB($file, $data) {
@@ -82,14 +86,16 @@ if ($action === 'login' && $_SERVER['REQUEST_METHOD'] === 'POST') {
 if ($action === 'get_plants' && $_SERVER['REQUEST_METHOD'] === 'GET') {
     $userId = $_GET['userId'] ?? '';
     $db = readDB($dbFile);
-    $userPlants = array_values(array_filter($db['plants'], fn($p) => $p['userId'] === $userId));
+    $userPlants = array_values(array_filter($db['plants'], function($p) use ($userId) {
+        return ($p['userId'] ?? '') === $userId;
+    }));
     echo json_encode($userPlants);
     exit;
 }
 
 // 4. SIMPAN TANAMAN BARU YANG SEDANG TUMBUH
 if ($action === 'add_plant' && $_SERVER['REQUEST_METHOD'] === 'POST') {
-    if (empty($input['userId']) || empty($input['plantName'])) {
+    if (empty($input['userId'])) {
         http_response_code(400);
         echo json_encode(['error' => 'Silakan login terlebih dahulu.']);
         exit;
@@ -97,10 +103,15 @@ if ($action === 'add_plant' && $_SERVER['REQUEST_METHOD'] === 'POST') {
 
     $db = readDB($dbFile);
     $newPlant = [
-        'id' => 'p_' . time(),
+        'id' => 'p_' . time() . '_' . rand(100, 999),
         'userId' => $input['userId'],
-        'plantName' => $input['plantName'],
-        'location' => $input['location'] ?? 'Kebun Rumah',
+        'label' => $input['label'] ?? ($input['plantName'] ?? 'Tanaman Kebun'),
+        'plantName' => $input['plantName'] ?? ($input['label'] ?? 'Tanaman Kebun'),
+        'locationName' => $input['locationName'] ?? ($input['location'] ?? 'Jimbaran, Bali'),
+        'location' => $input['location'] ?? ($input['locationName'] ?? 'Jimbaran, Bali'),
+        'lat' => $input['lat'] ?? -8.7907,
+        'lon' => $input['lon'] ?? 115.1768,
+        'cropKey' => $input['cropKey'] ?? 'cabai',
         'startDate' => $input['startDate'] ?? date('Y-m-d'),
         'status' => 'sedang_tumbuh',
         'notes' => $input['notes'] ?? '',
@@ -121,7 +132,7 @@ if ($action === 'update_plant' && $_SERVER['REQUEST_METHOD'] === 'POST') {
     $db = readDB($dbFile);
 
     foreach ($db['plants'] as &$plant) {
-        if ($plant['id'] === $plantId) {
+        if (($plant['id'] ?? '') === $plantId) {
             if (isset($input['tasks'])) $plant['tasks'] = $input['tasks'];
             if (isset($input['notes'])) $plant['notes'] = $input['notes'];
             if (isset($input['status'])) $plant['status'] = $input['status'];
@@ -140,7 +151,9 @@ if ($action === 'update_plant' && $_SERVER['REQUEST_METHOD'] === 'POST') {
 if ($action === 'delete_plant' && $_SERVER['REQUEST_METHOD'] === 'POST') {
     $plantId = $input['id'] ?? '';
     $db = readDB($dbFile);
-    $db['plants'] = array_values(array_filter($db['plants'], fn($p) => $p['id'] !== $plantId));
+    $db['plants'] = array_values(array_filter($db['plants'], function($p) use ($plantId) {
+        return ($p['id'] ?? '') !== $plantId;
+    }));
     writeDB($dbFile, $db);
     echo json_encode(['message' => 'Tanaman dihapus.']);
     exit;

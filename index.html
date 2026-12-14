@@ -53,33 +53,39 @@
     <!-- =========================================================
     1. FLOATING PILL NAVBAR
     ========================================================== -->
-    <header id="beranda" class="absolute top-5 left-0 right-0 z-50 px-4">
-        <nav
-            class="max-w-3xl mx-auto bg-white/95 backdrop-blur-md shadow-[0_8px_30px_rgb(0,0,0,0.06)] border border-black/5 rounded-full px-4 py-2 flex items-center justify-between gap-3">
-            <a href="#beranda"
-                class="flex items-center gap-2 text-xs sm:text-sm font-display font-bold text-ink whitespace-nowrap">
-                <span class="w-7 h-7 rounded-full bg-forest text-limeAccent flex items-center justify-center shrink-0">
-                    <i data-lucide="sprout" class="w-4 h-4"></i>
-                </span>
-                <span>KebunCuaca</span>
-            </a>
-
-            <div class="hidden sm:flex items-center gap-5 text-xs font-medium text-muted">
-                <a href="#rencana-tanam" class="hover:text-forest transition-colors">Rencana Tanam</a>
-                <a href="#kalender-kebunku" class="hover:text-forest transition-colors">Kalender Kebunku</a>
-                <a href="#asisten-ai" class="hover:text-forest transition-colors">Tanya AI</a>
-                <a href="#cara-kerja" class="hover:text-forest transition-colors">Panduan</a>
-                <button id="authNavBtn" onclick="openAuthModal()"
-    class="px-4 py-2 rounded-full border border-forest/20 text-sm font-medium text-forest hover:bg-forest/5 transition">
-    Masuk / Daftar
-</button>
+    <header class="fixed top-5 inset-x-0 z-40 px-4">
+    <nav class="max-w-5xl mx-auto bg-white/95 backdrop-blur-md rounded-full px-5 py-2.5 shadow-lg border border-black/5 flex items-center justify-between gap-4">
+        
+        <!-- Logo -->
+        <a href="#" class="flex items-center gap-2.5 shrink-0">
+            <div class="w-8 h-8 rounded-full bg-forest text-white flex items-center justify-center">
+                <i data-lucide="sprout" class="w-4 h-4"></i>
             </div>
+            <span class="font-bold text-gray-900 text-sm tracking-tight whitespace-nowrap">KebunCuaca</span>
+        </a>
+
+        <!-- Menu Navigasi Tengah -->
+        <div class="hidden md:flex items-center gap-6 text-xs font-medium text-gray-600">
+            <a href="#rencana-tanam" class="hover:text-forest transition whitespace-nowrap">Rencana Tanam</a>
+            <a href="#kalender-kebunku" class="hover:text-forest transition whitespace-nowrap">Kalender Kebunku</a>
+            <a href="#tanya-ai" class="hover:text-forest transition whitespace-nowrap">Tanya AI</a>
+            <a href="#panduan" class="hover:text-forest transition whitespace-nowrap">Panduan</a>
+        </div>
+
+        <!-- Grup Tombol Aksi Kanan -->
+        <div class="flex items-center gap-2 shrink-0">
+            <button id="authNavBtn" onclick="openAuthModal()"
+                class="px-3.5 py-2 rounded-full border border-gray-200 text-xs font-semibold text-gray-700 hover:bg-gray-100 transition whitespace-nowrap">
+                Masuk
+            </button>
             <a href="#rencana-tanam"
-                class="bg-ink hover:bg-forest text-white text-xs font-semibold px-3.5 py-2 rounded-full transition-colors whitespace-nowrap">
+                class="px-4 py-2 rounded-full bg-[#1C231F] text-white text-xs font-semibold hover:opacity-90 transition whitespace-nowrap">
                 + Buat Rencana
             </a>
-        </nav>
-    </header>
+        </div>
+
+    </nav>
+</header>
 
     <!-- =========================================================
     2. HERO SECTION

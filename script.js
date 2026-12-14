@@ -47,6 +47,8 @@ const CROP_GUIDES = {
 // 2. STATE APLIKASI
 const STORAGE_KEY = "kebuncuaca_plans_v1";
 const APIKEY_STORAGE_KEY = "kebuncuaca_gemini_key";
+const USER_STORAGE_KEY = "kebuncuaca_user";
+
 let plans = [];
 let activePlanId = null;
 let selectedCropKey = "cabai";
@@ -54,6 +56,14 @@ let taskFilter = "all";
 let weatherSimMode = "live";
 let liveForecast = [];
 let chatMessagesHistory = [];
+let isRegisterMode = false;
+let currentUser = null;
+
+try {
+    currentUser = JSON.parse(localStorage.getItem(USER_STORAGE_KEY) || "null");
+} catch (_) {
+    currentUser = null;
+}
 
 // 3. UTILITAS TANGGAL & HELPER
 function todayISO() {
@@ -82,7 +92,7 @@ function formatShortDay(isoDate) {
 }
 
 function createPlanObject(label, locationName, lat, lon, cropKey, startDate) {
-    const guide = CROP_GUIDES[cropKey];
+    const guide = CROP_GUIDES[cropKey] || CROP_GUIDES.cabai;
     return {
         id: "plan_" + Date.now(),
         label: label.trim() || (guide.name + " — Kebun Rumah"),
@@ -104,37 +114,165 @@ function createPlanObject(label, locationName, lat, lon, cropKey, startDate) {
     };
 }
 
-function loadPlans() {
-    try {
-        const raw = localStorage.getItem(STORAGE_KEY);
-        if (raw) {
-            plans = JSON.parse(raw);
-        }
-    } catch (_) {
-        plans = [];
+// Normalisasi data dari database.json (api.php) agar sesuai struktur UI
+function normalizePlanFromServer(item) {
+    let cropKey = item.cropKey || "cabai";
+    if (!item.cropKey && item.plantName) {
+        const lower = item.plantName.toLowerCase();
+        if (lower.indexOf("tomat") !== -1) cropKey = "tomat";
+        else if (lower.indexOf("selada") !== -1) cropKey = "selada";
     }
-    if (!Array.isArray(plans) || plans.length === 0) {
-        const defaultPlan = createPlanObject("Cabai Rawit — Pot Teras Depan", "Jimbaran, Bali", -8.7907, 115.1768, "cabai", todayISO());
-        plans = [defaultPlan];
-        savePlans();
-    }
-    activePlanId = plans[0].id;
+    const guide = CROP_GUIDES[cropKey] || CROP_GUIDES.cabai;
+    return {
+        id: item.id,
+        label: item.label || item.plantName || guide.name,
+        locationName: item.locationName || item.location || "Jimbaran, Bali",
+        lat: typeof item.lat === "number" ? item.lat : -8.7907,
+        lon: typeof item.lon === "number" ? item.lon : 115.1768,
+        cropKey: cropKey,
+        startDate: item.startDate || todayISO(),
+        tasks: Array.isArray(item.tasks) && item.tasks.length > 0
+            ? item.tasks
+            : guide.tasks.map(function (t, idx) {
+                return {
+                    id: "task_" + idx + "_" + Date.now(),
+                    dayOffset: t.dayOffset,
+                    title: t.title,
+                    desc: t.desc,
+                    aiPrompt: t.aiPrompt,
+                    done: false
+                };
+            })
+    };
 }
 
-function savePlans() {
+function loadPlansLocal() {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw === null) {
+        // Hanya isi 1 contoh awal saat web dibuka pertama kali dan user belum pernah menghapusnya
+        const defaultPlan = createPlanObject("Cabai Rawit — Pot Teras Depan", "Jimbaran, Bali", -8.7907, 115.1768, "cabai", todayISO());
+        plans = [defaultPlan];
+        savePlansLocal();
+    } else {
+        try {
+            const parsed = JSON.parse(raw);
+            plans = Array.isArray(parsed) ? parsed : [];
+        } catch (_) {
+            plans = [];
+        }
+    }
+    activePlanId = plans.length > 0 ? plans[0].id : null;
+}
+
+function savePlansLocal() {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(plans));
 }
 
 function getActivePlan() {
+    if (!plans || plans.length === 0) return null;
     return plans.find(function (p) { return p.id === activePlanId; }) || plans[0];
 }
 
-// 4. RENDER KALENDER & RENCANA TANAM
+// 4. SINKRONISASI DATABASE.JSON VIA API.PHP
+async function loadPlantsFromPHP() {
+    if (!currentUser) {
+        loadPlansLocal();
+        renderAll();
+        loadWeatherForActivePlan();
+        return;
+    }
+
+    try {
+        const res = await fetch("api.php?action=get_plants&userId=" + encodeURIComponent(currentUser.id));
+        const data = await res.json();
+        plans = Array.isArray(data) ? data.map(normalizePlanFromServer) : [];
+        activePlanId = plans.length > 0 ? plans[0].id : null;
+        renderAll();
+        loadWeatherForActivePlan();
+    } catch (_) {
+        loadPlansLocal();
+        renderAll();
+        loadWeatherForActivePlan();
+    }
+}
+
+async function savePlantToPHP(planObj) {
+    if (!currentUser) {
+        plans.unshift(planObj);
+        activePlanId = planObj.id;
+        savePlansLocal();
+        renderAll();
+        loadWeatherForActivePlan();
+        return planObj;
+    }
+
+    try {
+        const res = await fetch("api.php?action=add_plant", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+                userId: currentUser.id,
+                plantName: planObj.label,
+                label: planObj.label,
+                location: planObj.locationName,
+                locationName: planObj.locationName,
+                lat: planObj.lat,
+                lon: planObj.lon,
+                cropKey: planObj.cropKey,
+                startDate: planObj.startDate,
+                tasks: planObj.tasks
+            })
+        });
+        const saved = await res.json();
+        const normalized = normalizePlanFromServer(saved);
+        plans.unshift(normalized);
+        activePlanId = normalized.id;
+        renderAll();
+        loadWeatherForActivePlan();
+        return normalized;
+    } catch (_) {
+        alert("Gagal menyimpan rencana ke database.json.");
+        return null;
+    }
+}
+
+async function updatePlantInPHP(planId, updatedFields) {
+    if (!currentUser) {
+        savePlansLocal();
+        return;
+    }
+    try {
+        await fetch("api.php?action=update_plant", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(Object.assign({ id: planId }, updatedFields))
+        });
+    } catch (_) {}
+}
+
+async function deletePlantInPHP(planId) {
+    if (!currentUser) return;
+    try {
+        await fetch("api.php?action=delete_plant", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ id: planId })
+        });
+    } catch (_) {}
+}
+
+// 5. RENDER KALENDER & RENCANA TANAM
 function renderPlanSwitcher() {
     const container = document.getElementById("plan-switcher");
     if (!container) return;
+
+    if (!plans || plans.length === 0) {
+        container.innerHTML = "";
+        return;
+    }
+
     container.innerHTML = plans.map(function (p) {
-        const guide = CROP_GUIDES[p.cropKey];
+        const guide = CROP_GUIDES[p.cropKey] || CROP_GUIDES.cabai;
         const isActive = p.id === activePlanId;
         const cls = isActive
             ? "bg-forest text-white border-forest shadow-sm"
@@ -148,7 +286,7 @@ function renderPlanSwitcher() {
     container.querySelectorAll(".plan-switch-btn").forEach(function (btn) {
         btn.addEventListener("click", function () {
             activePlanId = btn.dataset.planId;
-            savePlans();
+            if (!currentUser) savePlansLocal();
             renderAll();
             loadWeatherForActivePlan();
         });
@@ -157,9 +295,31 @@ function renderPlanSwitcher() {
 
 function renderCalendarSection() {
     const plan = getActivePlan();
-    if (!plan) return;
-    const guide = CROP_GUIDES[plan.cropKey];
+    const delBtn = document.getElementById("btn-delete-plan");
+    const listEl = document.getElementById("schedule-list");
 
+    // Tampilan saat semua rencana dihapus (0 rencana aktif)
+    if (!plan) {
+        document.getElementById("active-crop-emoji").textContent = "🌱";
+        document.getElementById("active-plan-title").textContent = "Belum Ada Rencana Kebun Aktif";
+        document.getElementById("active-plan-meta").textContent = currentUser
+            ? "Akun " + currentUser.nama + " belum memiliki tanaman yang sedang ditumbuhkan."
+            : "Pilih tanaman dan tanggal mulai tanam pada formulir di atas untuk membuat jadwal.";
+        document.getElementById("progress-bar-fill").style.width = "0%";
+        document.getElementById("progress-text").textContent = "0% Selesai (0/0)";
+        if (delBtn) delBtn.classList.add("hidden");
+
+        listEl.innerHTML = '<div class="text-center py-10 px-4 text-xs text-muted bg-white/70 rounded-2xl border border-dashed border-black/15">' +
+            '<p class="font-semibold text-ink mb-1">Daftar tanaman kebun masih kosong</p>' +
+            '<p>Silakan pilih jenis tanaman pada bagian <strong>Rencana Tanam</strong> di atas lalu klik <strong>Susun Jadwal Kalender Kebunku</strong>.</p>' +
+            '</div>';
+        if (window.lucide) window.lucide.createIcons();
+        return;
+    }
+
+    if (delBtn) delBtn.classList.remove("hidden");
+
+    const guide = CROP_GUIDES[plan.cropKey] || CROP_GUIDES.cabai;
     document.getElementById("active-crop-emoji").textContent = guide.emoji;
     document.getElementById("active-plan-title").textContent = plan.label;
 
@@ -169,7 +329,7 @@ function renderCalendarSection() {
         "Lokasi: " + plan.locationName + " • Mulai tanam: " + formatDateID(startObj) + " • Estimasi panen: " + formatDateID(harvestObj) + " (" + guide.harvestRange + ")";
 
     const doneCount = plan.tasks.filter(function (t) { return t.done; }).length;
-    const pct = Math.round((doneCount / plan.tasks.length) * 100);
+    const pct = plan.tasks.length > 0 ? Math.round((doneCount / plan.tasks.length) * 100) : 0;
     document.getElementById("progress-bar-fill").style.width = pct + "%";
     document.getElementById("progress-text").textContent = pct + "% Selesai (" + doneCount + "/" + plan.tasks.length + ")";
 
@@ -179,7 +339,6 @@ function renderCalendarSection() {
         return true;
     });
 
-    const listEl = document.getElementById("schedule-list");
     if (filteredTasks.length === 0) {
         listEl.innerHTML = '<div class="text-center py-8 text-xs text-muted bg-white/60 rounded-2xl border border-dashed border-black/15">Tidak ada jadwal pada filter ini.</div>';
         return;
@@ -209,12 +368,12 @@ function renderCalendarSection() {
     }).join("");
 
     listEl.querySelectorAll(".task-checkbox").forEach(function (cb) {
-        cb.addEventListener("change", function () {
+        cb.addEventListener("change", async function () {
             const target = plan.tasks.find(function (t) { return t.id === cb.dataset.taskId; });
             if (target) {
                 target.done = cb.checked;
-                savePlans();
                 renderCalendarSection();
+                await updatePlantInPHP(plan.id, { tasks: plan.tasks });
             }
         });
     });
@@ -230,7 +389,7 @@ function renderCalendarSection() {
     if (window.lucide) window.lucide.createIcons();
 }
 
-// 5. PRAKIRAAN CUACA 5 HARI & REKOMENDASI OTOMATIS
+// 6. PRAKIRAAN CUACA 5 HARI & REKOMENDASI OTOMATIS
 function mapWeatherCode(code) {
     if (code === 0) return { label: "Cerah", icon: "sun" };
     if (code >= 1 && code <= 3) return { label: "Berawan", icon: "cloud-sun" };
@@ -261,11 +420,15 @@ function buildFallbackForecast() {
 
 async function loadWeatherForActivePlan() {
     const plan = getActivePlan();
-    if (!plan) return;
-    document.getElementById("weather-location-label").textContent = "Lokasi kebun: " + plan.locationName;
+    const locName = plan ? plan.locationName : "Jimbaran, Bali";
+    const lat = plan ? plan.lat : -8.7907;
+    const lon = plan ? plan.lon : 115.1768;
+
+    const locLabelEl = document.getElementById("weather-location-label");
+    if (locLabelEl) locLabelEl.textContent = "Lokasi kebun: " + locName;
 
     try {
-        const url = "https://api.open-meteo.com/v1/forecast?latitude=" + plan.lat + "&longitude=" + plan.lon + "&daily=weather_code,temperature_2m_max,precipitation_sum,precipitation_probability_max&timezone=auto&forecast_days=5";
+        const url = "https://api.open-meteo.com/v1/forecast?latitude=" + lat + "&longitude=" + lon + "&daily=weather_code,temperature_2m_max,precipitation_sum,precipitation_probability_max&timezone=auto&forecast_days=5";
         const res = await fetch(url);
         if (!res.ok) throw new Error("Weather fetch failed");
         const data = await res.json();
@@ -311,7 +474,7 @@ function getEffective5DayForecast() {
 
 function renderWeatherSection() {
     const plan = getActivePlan();
-    const guide = CROP_GUIDES[plan.cropKey];
+    const guide = plan ? (CROP_GUIDES[plan.cropKey] || CROP_GUIDES.cabai) : { name: "Tanaman Kebun" };
     const days = getEffective5DayForecast();
     if (!days || days.length === 0) return;
 
@@ -353,7 +516,7 @@ function renderWeatherSection() {
     if (window.lucide) window.lucide.createIcons();
 }
 
-// 6. ASISTEN BUDIDAYA AI (BEKERJA BAIK TANPA API MAUPUN DENGAN API)
+// 7. ASISTEN BUDIDAYA AI
 const AI_KNOWLEDGE = [
     {
         keys: ["mulsa", "penutup tanah"],
@@ -411,7 +574,7 @@ const AI_KNOWLEDGE = [
 
 function renderQuickAIChips() {
     const plan = getActivePlan();
-    const guide = CROP_GUIDES[plan.cropKey];
+    const guide = plan ? (CROP_GUIDES[plan.cropKey] || CROP_GUIDES.cabai) : CROP_GUIDES.cabai;
     const chips = [
         "Apa itu mulsa dan manfaatnya?",
         "Bagaimana cara menjaga drainase pot?",
@@ -491,11 +654,11 @@ async function fetchWikipediaSummaryID(question) {
 async function buildSmartLocalAnswer(question) {
     const qLower = question.toLowerCase();
     const plan = getActivePlan();
-    const guide = CROP_GUIDES[plan.cropKey];
+    const guide = plan ? (CROP_GUIDES[plan.cropKey] || CROP_GUIDES.cabai) : CROP_GUIDES.cabai;
+    const locName = plan ? plan.locationName : "lokasi kebun Anda";
     const days = getEffective5DayForecast();
     const todayWeather = days[0] ? (days[0].label + " (" + days[0].maxTemp + "°C, peluang hujan " + days[0].rainProb + "%)") : "cerah berawan";
 
-    // 1. Cek basis pengetahuan budidaya & berkebun lokal
     for (let i = 0; i < AI_KNOWLEDGE.length; i++) {
         const item = AI_KNOWLEDGE[i];
         const matched = item.keys.some(function (k) { return qLower.indexOf(k) !== -1; });
@@ -504,33 +667,27 @@ async function buildSmartLocalAnswer(question) {
         }
     }
 
-    // 2. Cek pertanyaan terkait umur / masa panen tanaman
     if (qLower.indexOf("umur") !== -1 || qLower.indexOf("panen") !== -1 || qLower.indexOf("berapa hari") !== -1 || qLower.indexOf("lama") !== -1) {
-        return 'Untuk <strong>' + guide.name + '</strong> di kebun aktif Anda, estimasi masa tanam hingga panen adalah <strong>' + guide.harvestRange + '</strong> (rata-rata ' + guide.harvestDays + ' hari setelah semai), dengan penyinaran matahari 6–8 jam/hari dan pemupukan teratur.';
+        return 'Untuk <strong>' + guide.name + '</strong>, estimasi masa tanam hingga panen adalah <strong>' + guide.harvestRange + '</strong> (rata-rata ' + guide.harvestDays + ' hari setelah semai), dengan penyinaran matahari 6–8 jam/hari dan pemupukan teratur.';
     }
 
-    // 3. Cek pertanyaan terkait penyiraman, cuaca, hujan, atau panas
     if (qLower.indexOf("hujan") !== -1 || qLower.indexOf("cuaca") !== -1 || qLower.indexOf("siram") !== -1 || qLower.indexOf("panas") !== -1) {
-        return 'Untuk tanaman <strong>' + guide.name + '</strong> Anda di <strong>' + plan.locationName + '</strong> (prakiraan hari ini: <strong>' + todayWeather + '</strong>), sesuaikan penyiraman dengan kelembapan tanah: jika curah hujan tinggi, tunda penyiraman manual dan pastikan lubang drainase pot lancar; jika cuaca terik, siram pada pagi hari sebelum pukul 08.00.';
+        return 'Untuk tanaman <strong>' + guide.name + '</strong> di <strong>' + locName + '</strong> (prakiraan hari ini: <strong>' + todayWeather + '</strong>), sesuaikan penyiraman dengan kelembapan tanah: jika curah hujan tinggi, tunda penyiraman manual dan pastikan lubang drainase pot lancar; jika cuaca terik, siram pada pagi hari sebelum pukul 08.00.';
     }
 
-    // 4. Cek pertanyaan terkait pupuk / nutrisi
     if (qLower.indexOf("pupuk") !== -1 || qLower.indexOf("nutrisi") !== -1) {
         return 'Gunakan pupuk kaya Nitrogen (seperti kompos matang atau POC daun) pada fase awal pertumbuhan daun, lalu beralih ke pupuk tinggi Kalium dan Fosfat saat tanaman memasuki fase pembungaan hingga panen agar bunga tidak rontok dan buah tumbuh optimal.';
     }
 
-    // 5. Cek pertanyaan terkait hama / penyakit tanaman
     if (qLower.indexOf("hama") !== -1 || qLower.indexOf("kutu") !== -1 || qLower.indexOf("jamur") !== -1 || qLower.indexOf("daun kuning") !== -1 || qLower.indexOf("ulat") !== -1) {
         return 'Untuk mengatasi serangan hama atau jamur pada tanaman: pangkas daun yang terinfeksi parah, perbaiki sirkulasi udara dan jarak antar pot, kurangi penyiraman pada daun di sore hari, serta semprotkan pestisida nabati (larutan ekstrak bawang putih atau minyak neem) secara berkala.';
     }
 
-    // 6. Cari jawaban otomatis di Wikipedia Bahasa Indonesia (gratis & tanpa API Key)
     const wikiAnswer = await fetchWikipediaSummaryID(question);
     if (wikiAnswer) {
         return wikiAnswer;
     }
 
-    // 7. Jawaban panduan umum jika topik tidak ditemukan di ensiklopedia
     return 'Untuk topik <strong>"' + question + '"</strong>: jika berkaitan dengan budidaya tanaman, pastikan menggunakan media tanam gembur berdrainase baik, pencahayaan matahari cukup (6–8 jam/hari), serta penyiraman dan pemupukan bertahap sesuai fase tumbuh. Untuk pertanyaan umum yang lebih kompleks, Anda juga dapat menempelkan Gemini API Key gratis pada tombol <strong>API Key</strong> di atas.';
 }
 
@@ -541,23 +698,26 @@ async function submitAIQuestion(question) {
     const apiKeyInput = document.getElementById("gemini-api-key");
     const apiKey = apiKeyInput ? apiKeyInput.value.trim() : "";
     const plan = getActivePlan();
-    const guide = CROP_GUIDES[plan.cropKey];
+    const guide = plan ? (CROP_GUIDES[plan.cropKey] || CROP_GUIDES.cabai) : null;
     const days = getEffective5DayForecast();
     const weatherToday = days[0] ? (days[0].label + " " + days[0].maxTemp + "°C") : "Cerah";
 
     const loadingBubble = appendChatBubble("Asisten KebunCuaca", "Sedang berpikir...", false);
 
+    const contextKebun = guide && plan
+        ? "(" + guide.name + " di " + plan.locationName + ", cuaca hari ini " + weatherToday + ")"
+        : "(cuaca hari ini " + weatherToday + ")";
+
     const systemInstruction =
         "Kamu adalah asisten AI cerdas, ramah, dan natural di dalam aplikasi KebunCuaca. " +
         "Jawab SETIAP pertanyaan pengguna secara langsung, akurat, singkat (2-4 kalimat), dan jelas dalam Bahasa Indonesia—baik pertanyaan pertanian/berkebun maupun pertanyaan umum apa pun di luar pertanian. " +
-        "ATURAN PENTING: Hanya kaitkan jawaban dengan kebun aktif pengguna (" + guide.name + " di " + plan.locationName + ", cuaca hari ini " + weatherToday + ") APABILA pertanyaan pengguna memang berkaitan dengan tanaman, berkebun, atau cuaca. Jika pertanyaan di luar topik pertanian/cuaca, jawab langsung sesuai topik pertanyaannya tanpa membawa-bawa tanaman kebun.";
+        "ATURAN PENTING: Hanya kaitkan jawaban dengan kebun aktif pengguna " + contextKebun + " APABILA pertanyaan pengguna memang berkaitan dengan tanaman, berkebun, atau cuaca. Jika pertanyaan di luar topik pertanian/cuaca, jawab langsung sesuai topik pertanyaannya tanpa membawa-bawa tanaman kebun.";
 
     chatMessagesHistory.push({ role: "user", content: question });
     if (chatMessagesHistory.length > 8) {
         chatMessagesHistory = chatMessagesHistory.slice(-8);
     }
 
-    // JALUR 1: Google Gemini API (jika API Key diisi)
     if (apiKey) {
         let lastGeminiError = "";
         let availableModels = ["gemini-2.5-flash", "gemini-2.5-flash-lite", "gemini-2.5-pro"];
@@ -625,7 +785,6 @@ async function submitAIQuestion(question) {
         }
     }
 
-    // JALUR 2: AI Publik Gratis Tanpa Key (timeout cepat 4.5 detik)
     try {
         const promptEncoded = encodeURIComponent(systemInstruction + "\n\nPertanyaan: " + question);
         const resFree = await fetchWithTimeout(
@@ -644,13 +803,92 @@ async function submitAIQuestion(question) {
         }
     } catch (_) {}
 
-    // JALUR 3: Mesin Penjawab Lokal + Wikipedia Bahasa Indonesia (selalu aktif & bebas kuota)
     const fallbackReply = await buildSmartLocalAnswer(question);
     chatMessagesHistory.push({ role: "assistant", content: fallbackReply });
     loadingBubble.innerHTML = '<span class="font-bold text-forest block mb-1">Asisten KebunCuaca</span><div>' + fallbackReply + '</div>';
 }
 
-// 7. EVENT LISTENERS FORM & UI
+// 8. AUTENTIKASI LOGIN & REGISTER (PHP + DATABASE.JSON)
+function openAuthModal() {
+    if (currentUser) {
+        if (confirm("Keluar dari akun " + currentUser.nama + " (" + currentUser.email + ")?")) {
+            currentUser = null;
+            localStorage.removeItem(USER_STORAGE_KEY);
+            updateAuthUI();
+            loadPlansLocal();
+            renderAll();
+            loadWeatherForActivePlan();
+        }
+        return;
+    }
+    const modal = document.getElementById("authModal");
+    if (modal) {
+        modal.classList.remove("hidden");
+        modal.classList.add("flex");
+    }
+}
+
+function closeAuthModal() {
+    const modal = document.getElementById("authModal");
+    if (modal) {
+        modal.classList.add("hidden");
+        modal.classList.remove("flex");
+    }
+    const errEl = document.getElementById("authErrorMsg");
+    if (errEl) errEl.classList.add("hidden");
+}
+
+function toggleAuthMode() {
+    isRegisterMode = !isRegisterMode;
+    document.getElementById("authModalTitle").textContent = isRegisterMode ? "Daftar Akun Baru" : "Masuk ke KebunCuaca";
+    document.getElementById("namaFieldGroup").classList.toggle("hidden", !isRegisterMode);
+    document.getElementById("authSubmitBtn").textContent = isRegisterMode ? "Daftar" : "Masuk";
+    document.getElementById("authSwitchText").textContent = isRegisterMode ? "Sudah punya akun?" : "Belum punya akun?";
+    document.getElementById("authSwitchBtn").textContent = isRegisterMode ? "Masuk di sini" : "Daftar sekarang";
+}
+
+async function handleAuthSubmit(e) {
+    e.preventDefault();
+    const nama = document.getElementById("authNama").value.trim();
+    const email = document.getElementById("authEmail").value.trim();
+    const password = document.getElementById("authPassword").value;
+    const errEl = document.getElementById("authErrorMsg");
+
+    const action = isRegisterMode ? "register" : "login";
+    const payload = isRegisterMode ? { nama: nama, email: email, password: password } : { email: email, password: password };
+
+    try {
+        const res = await fetch("api.php?action=" + action, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(payload)
+        });
+        const data = await res.json();
+
+        if (!res.ok) {
+            errEl.textContent = data.error || "Terjadi kesalahan.";
+            errEl.classList.remove("hidden");
+            return;
+        }
+
+        currentUser = data.user;
+        localStorage.setItem(USER_STORAGE_KEY, JSON.stringify(currentUser));
+        updateAuthUI();
+        closeAuthModal();
+        await loadPlantsFromPHP();
+    } catch (err) {
+        errEl.textContent = "Gagal terhubung ke api.php (" + err.message + ").";
+        errEl.classList.remove("hidden");
+    }
+}
+
+function updateAuthUI() {
+    const btn = document.getElementById("authNavBtn");
+    if (!btn) return;
+    btn.textContent = currentUser ? ("Halo, " + currentUser.nama + " (Keluar)") : "Masuk / Daftar";
+}
+
+// 9. EVENT LISTENERS FORM & UI
 function renderAll() {
     renderPlanSwitcher();
     renderCalendarSection();
@@ -697,7 +935,7 @@ document.addEventListener("DOMContentLoaded", function () {
 
     const planForm = document.getElementById("plan-form");
     if (planForm) {
-        planForm.addEventListener("submit", function (e) {
+        planForm.addEventListener("submit", async function (e) {
             e.preventDefault();
             const label = document.getElementById("plan-label").value;
             const locVal = document.getElementById("location-select").value;
@@ -720,28 +958,29 @@ document.addEventListener("DOMContentLoaded", function () {
             const startDate = document.getElementById("start-date").value || todayISO();
             const newPlan = createPlanObject(label, locationName, lat, lon, selectedCropKey, startDate);
 
-            plans.unshift(newPlan);
-            activePlanId = newPlan.id;
-            savePlans();
-
             document.getElementById("plan-label").value = "";
-            renderAll();
-            loadWeatherForActivePlan();
+            await savePlantToPHP(newPlan);
+
             const kalEl = document.getElementById("kalender-kebunku");
             if (kalEl) kalEl.scrollIntoView({ behavior: "smooth" });
         });
     }
 
+    // HAPUS RENCANA (BISA DIHAPUS SAMPAI KOSONG 0 RENCANA)
     const delBtn = document.getElementById("btn-delete-plan");
     if (delBtn) {
-        delBtn.addEventListener("click", function () {
-            if (plans.length <= 1) {
-                alert("Minimal harus terdapat 1 rencana kebun aktif. Buat rencana baru terlebih dahulu jika ingin menghapus rencana ini.");
-                return;
+        delBtn.addEventListener("click", async function () {
+            if (!activePlanId) return;
+            const deletedId = activePlanId;
+            plans = plans.filter(function (p) { return p.id !== deletedId; });
+            activePlanId = plans.length > 0 ? plans[0].id : null;
+
+            if (currentUser) {
+                await deletePlantInPHP(deletedId);
+            } else {
+                savePlansLocal();
             }
-            plans = plans.filter(function (p) { return p.id !== activePlanId; });
-            activePlanId = plans[0].id;
-            savePlans();
+
             renderAll();
             loadWeatherForActivePlan();
         });
@@ -791,125 +1030,14 @@ document.addEventListener("DOMContentLoaded", function () {
     }
 
     // INISIALISASI AWAL
-    loadPlans();
-    renderAll();
-    loadWeatherForActivePlan();
-    if (window.lucide) window.lucide.createIcons();
-});
-
-let isRegisterMode = false;
-let currentUser = JSON.parse(localStorage.getItem('kebuncuaca_user') || 'null');
-
-function openAuthModal() {
-    if (currentUser) {
-        if (confirm(`Keluar dari akun ${currentUser.nama} (${currentUser.email})?`)) {
-            currentUser = null;
-            localStorage.removeItem('kebuncuaca_user');
-            updateAuthUI();
-            if (typeof renderPlans === 'function') renderPlans([]);
-        }
-        return;
-    }
-    document.getElementById('authModal').classList.remove('hidden');
-    document.getElementById('authModal').classList.add('flex');
-}
-
-function closeAuthModal() {
-    document.getElementById('authModal').classList.add('hidden');
-    document.getElementById('authModal').classList.remove('flex');
-    document.getElementById('authErrorMsg').classList.add('hidden');
-}
-
-function toggleAuthMode() {
-    isRegisterMode = !isRegisterMode;
-    document.getElementById('authModalTitle').textContent = isRegisterMode ? 'Daftar Akun Baru' : 'Masuk ke KebunCuaca';
-    document.getElementById('namaFieldGroup').classList.toggle('hidden', !isRegisterMode);
-    document.getElementById('authSubmitBtn').textContent = isRegisterMode ? 'Daftar' : 'Masuk';
-    document.getElementById('authSwitchText').textContent = isRegisterMode ? 'Sudah punya akun?' : 'Belum punya akun?';
-    document.getElementById('authSwitchBtn').textContent = isRegisterMode ? 'Masuk di sini' : 'Daftar sekarang';
-}
-
-async function handleAuthSubmit(e) {
-    e.preventDefault();
-    const nama = document.getElementById('authNama').value.trim();
-    const email = document.getElementById('authEmail').value.trim();
-    const password = document.getElementById('authPassword').value;
-    const errEl = document.getElementById('authErrorMsg');
-
-    const action = isRegisterMode ? 'register' : 'login';
-    const payload = isRegisterMode ? { nama, email, password } : { email, password };
-
-    try {
-        const res = await fetch(`api.php?action=${action}`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(payload)
-        });
-        const data = await res.json();
-
-        if (!res.ok) {
-            errEl.textContent = data.error || 'Terjadi kesalahan.';
-            errEl.classList.remove('hidden');
-            return;
-        }
-
-        currentUser = data.user;
-        localStorage.setItem('kebuncuaca_user', JSON.stringify(currentUser));
-        updateAuthUI();
-        closeAuthModal();
-        await loadPlantsFromPHP();
-    } catch (err) {
-        errEl.textContent = 'Gagal terhubung ke api.php. Pastikan dibuka lewat http://localhost.';
-        errEl.classList.remove('hidden');
-    }
-}
-
-function updateAuthUI() {
-    const btn = document.getElementById('authNavBtn');
-    if (!btn) return;
-    btn.textContent = currentUser ? `Halo, ${currentUser.nama} (Keluar)` : 'Masuk / Daftar';
-}
-
-// Ambil tanaman yang sedang tumbuh milik user dari database.json
-async function loadPlantsFromPHP() {
-    if (!currentUser) return;
-    const res = await fetch(`api.php?action=get_plants&userId=${encodeURIComponent(currentUser.id)}`);
-    const plants = await res.json();
-    if (typeof renderPlans === 'function') {
-        renderPlans(plants);
-    }
-}
-
-// Simpan tanaman baru ke database.json
-async function savePlantToPHP(plantObj) {
-    if (!currentUser) {
-        alert('Silakan login terlebih dahulu agar data tanaman tersimpan.');
-        openAuthModal();
-        return null;
-    }
-    const res = await fetch('api.php?action=add_plant', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-            userId: currentUser.id,
-            ...plantObj
-        })
-    });
-    const saved = await res.json();
-    await loadPlantsFromPHP();
-    return saved;
-}
-
-// Update progres tugas / catatan observasi tanaman ke database.json
-async function updatePlantInPHP(plantId, updatedFields) {
-    await fetch('api.php?action=update_plant', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ id: plantId, ...updatedFields })
-    });
-}
-
-document.addEventListener('DOMContentLoaded', () => {
     updateAuthUI();
-    if (currentUser) loadPlantsFromPHP();
+    if (currentUser) {
+        loadPlantsFromPHP();
+    } else {
+        loadPlansLocal();
+        renderAll();
+        loadWeatherForActivePlan();
+    }
+
+    if (window.lucide) window.lucide.createIcons();
 });
